@@ -22,7 +22,7 @@ rectangle "**Cinema Network**\n----\nCinema Service" as cinema <<Supporting>>
 rectangle "**Movie Catalog**\n----\nMovie Catalog Service" as catalog <<Supporting>>
 rectangle "**Scheduling**\n----\nSchedule Service" as schedule <<Core>>
 rectangle "**Booking**\n----\nSeat Inventory Service\nTicketing Service" as booking <<Core>>
-rectangle "**Payment**\n----\nPayment Service" as payment <<Generic>>
+rectangle "**Payment**\n----\nPayment Service\nACL: адаптер платёжного провайдера" as payment <<Generic>>
 rectangle "**Notification**\n----\nNotification Service" as notification <<Generic>>
 rectangle "**Operation History**\n----\nOperation History Service" as history <<Supporting>>
 

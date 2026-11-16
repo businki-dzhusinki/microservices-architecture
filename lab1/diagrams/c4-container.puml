@@ -20,7 +20,7 @@ System_Boundary(platform, "Платформа сети кинотеатров") 
   Container(scheduleSvc, "Schedule Service", "Java")
   Container(seatSvc, "Seat Inventory Service", "Go")
   Container(ticketSvc, "Ticketing Service", "Java")
-  Container(paymentSvc, "Payment Service", "Java")
+  Container(paymentSvc, "Payment Service", "Java", "Внутри: ACL - адаптер платёжного провайдера")
   Container(notifySvc, "Notification Service", "Go")
   Container(historySvc, "Operation History Service", "Java")
 
