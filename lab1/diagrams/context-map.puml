@@ -1,6 +1,6 @@
 @startuml
 
-title Context Map — сервис кинотеатров
+title Context Map - сервис кинотеатров
 
 skinparam shadowing false
 skinparam roundCorner 10
@@ -12,28 +12,30 @@ skinparam rectangle<<Supporting>> {
   BackgroundColor #D7EBFF
   BorderColor #1C7ED6
 }
-skinparam rectangle<<External>> {
+skinparam rectangle<<Generic>> {
   BackgroundColor #EDEFF2
   BorderColor #6C757D
 }
 
-rectangle "**Identity & Access**\n----\nKeycloak" as identity <<External>>
+rectangle "**Identity & Access**\n----\nKeycloak" as identity <<Generic>>
 rectangle "**Cinema Network**\n----\nCinema Service" as cinema <<Supporting>>
 rectangle "**Movie Catalog**\n----\nMovie Catalog Service" as catalog <<Supporting>>
 rectangle "**Scheduling**\n----\nSchedule Service" as schedule <<Core>>
 rectangle "**Booking**\n----\nSeat Inventory Service\nTicketing Service" as booking <<Core>>
-rectangle "**Payment**\n----\nPayment Service" as payment <<External>>
-rectangle "**Notification**\n----\nNotification Service" as notification <<External>>
+rectangle "**Payment**\n----\nPayment Service" as payment <<Generic>>
+rectangle "**Notification**\n----\nNotification Service" as notification <<Generic>>
 rectangle "**Operation History**\n----\nOperation History Service" as history <<Supporting>>
 
 catalog --> schedule : информация о фильмах
 cinema --> schedule : информация о залах
 cinema --> booking : схема зала
-schedule --> booking : сеансы и цены
-identity --> booking : данные покупателя
+schedule --> booking : сеансы, цены, отмены и переносы
+identity --> booking : идентификатор и роли пользователя
 booking --> payment : оплата и возврат
-booking --> notification : отправка билетов
-booking --> history : история покупок
+payment --> booking : результаты оплаты и возвратов
+booking --> notification : билеты, отмены и переносы
+payment --> notification : подтверждение возврата денег
+booking --> history : история броней, покупок и возвратов
 payment --> history : история платежей
 
 @enduml

@@ -1,7 +1,7 @@
 @startuml c4-container
 !include <C4/C4_Container>
 
-title C4 · Container — сервис кинотеатров
+title C4 · Container - сервис кинотеатров
 
 Person(viewer, "Зритель")
 Person(manager, "Менеджер кинотеатра")
@@ -47,11 +47,14 @@ Rel(gateway, catalogSvc, "", "REST")
 Rel(gateway, scheduleSvc, "", "REST")
 Rel(gateway, seatSvc, "", "REST")
 Rel(gateway, ticketSvc, "", "REST")
+Rel(gateway, notifySvc, "настройки и уведомления", "REST")
+Rel(gateway, paymentSvc, "webhook PSP", "REST")
 Rel(gateway, historySvc, "", "REST")
 
-Rel(ticketSvc, seatSvc, "удержание мест", "gRPC")
-Rel(ticketSvc, paymentSvc, "оплата", "gRPC")
-Rel(paymentSvc, psp, "платежи")
+Rel(ticketSvc, seatSvc, "удержание, продажа и возврат мест", "gRPC")
+Rel(ticketSvc, paymentSvc, "оплата и возвраты", "gRPC")
+Rel(paymentSvc, psp, "платежи и возвраты", "HTTPS")
+Rel(psp, gateway, "результаты оплаты и возвратов", "HTTPS / webhook")
 Rel(notifySvc, channels, "сообщения")
 
 Rel(cinemaSvc, cinemaDb, "")
@@ -65,7 +68,7 @@ Rel(historySvc, historyDb, "")
 
 Rel(cinemaSvc, kafka, "")
 Rel(catalogSvc, kafka, "")
-Rel(paymentSvc, kafka, "")
+Rel(paymentSvc, kafka, "результаты оплаты и возвратов")
 BiRel(scheduleSvc, kafka, "")
 BiRel(seatSvc, kafka, "")
 BiRel(ticketSvc, kafka, "")
