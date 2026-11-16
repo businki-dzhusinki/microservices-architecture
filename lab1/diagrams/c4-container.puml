@@ -1,0 +1,91 @@
+@startuml c4-container
+!include <C4/C4_Container>
+
+title C4 · Уровень 2 — Container: итоговая микросервисная архитектура
+
+LAYOUT_TOP_DOWN()
+
+Person(viewer, "Зритель")
+Person(manager, "Менеджер кинотеатра")
+Person(controller, "Контролёр зала")
+
+System_Ext(psp, "Платёжный провайдер", "Эквайринг")
+System_Ext(channels, "Email / SMS / Push", "Провайдеры доставки")
+
+System_Boundary(platform, "Платформа сети кинотеатров") {
+  Container(clients, "Web / Mobile / Admin клиенты", "React SPA, iOS, Android", "Афиша, выбор мест, покупка; админка; сканер билетов")
+  Container(gateway, "API Gateway", "Envoy / Kong", "Маршрутизация, проверка JWT, rate limiting, виртуальная очередь на премьеры")
+  Container(idp, "Identity Provider", "Keycloak", "Регистрация, вход, OIDC / JWT")
+
+  Container(cinemaSvc, "Cinema Service", "Java, Spring Boot", "Кинотеатры, залы, схемы мест")
+  ContainerDb(cinemaDb, "Cinema DB", "PostgreSQL", "Cinema, Hall, Seat")
+
+  Container(catalogSvc, "Movie Catalog Service", "Java, Spring Boot", "Карточки фильмов, поиск")
+  ContainerDb(catalogDb, "Catalog DB", "PostgreSQL + S3", "Movie, постеры")
+
+  Container(scheduleSvc, "Schedule Service", "Java, Spring Boot", "Сеансы, тарифы, проверка занятости залов")
+  ContainerDb(scheduleDb, "Schedule DB", "PostgreSQL + Redis", "Session, Tariff")
+
+  Container(seatSvc, "Seat Inventory Service", "Go", "Карта мест сеанса, удержание мест с TTL, фиксация продажи")
+  ContainerDb(seatDb, "Seat Inventory DB", "PostgreSQL, шарды по session_id", "SessionSeat")
+  ContainerDb(seatCache, "Seat Map Cache", "Redis Cluster", "Кэш карт мест")
+
+  Container(ticketSvc, "Ticketing Service", "Java, Spring Boot", "Оркестратор саги покупки, бронирования, билеты, возвраты, валидация QR")
+  ContainerDb(ticketDb, "Ticketing DB", "PostgreSQL", "Booking, Ticket, saga state, outbox")
+
+  Container(paymentSvc, "Payment Service", "Java, Spring Boot", "Платежи, возвраты, идемпотентность, сверка с провайдером")
+  ContainerDb(paymentDb, "Payment DB", "PostgreSQL", "Payment, Refund, outbox")
+
+  Container(notifySvc, "Notification Service", "Go, workers", "Шаблоны, каналы, повторные попытки")
+  ContainerDb(notifyDb, "Notification DB", "PostgreSQL", "Notification, Template, Preference")
+
+  Container(historySvc, "Operation History Service", "Java, Spring Boot", "История операций пользователя и аудит")
+  ContainerDb(historyDb, "History Store", "ClickHouse + S3 (холодный архив)", "OperationRecord, append-only")
+
+  ContainerQueue(kafka, "Event Bus", "Apache Kafka + Schema Registry", "Доменные события (Published Language)")
+}
+
+Rel(viewer, clients, "Использует", "HTTPS")
+Rel(manager, clients, "Использует", "HTTPS")
+Rel(controller, clients, "Сканирует билеты", "HTTPS")
+Rel(clients, idp, "Вход", "OIDC")
+Rel(clients, gateway, "API-запросы", "HTTPS / JSON")
+
+Rel(gateway, cinemaSvc, "Кинотеатры, залы", "REST")
+Rel(gateway, catalogSvc, "Фильмы", "REST")
+Rel(gateway, scheduleSvc, "Сеансы", "REST")
+Rel(gateway, seatSvc, "Карта мест", "REST")
+Rel(gateway, ticketSvc, "Бронирования, билеты", "REST")
+Rel(gateway, historySvc, "История операций", "REST")
+
+Rel(cinemaSvc, cinemaDb, "R/W", "SQL")
+Rel(catalogSvc, catalogDb, "R/W", "SQL / S3")
+Rel(scheduleSvc, scheduleDb, "R/W", "SQL")
+Rel(seatSvc, seatDb, "R/W", "SQL")
+Rel(seatSvc, seatCache, "R/W", "RESP")
+Rel(ticketSvc, ticketDb, "R/W", "SQL")
+Rel(paymentSvc, paymentDb, "R/W", "SQL")
+Rel(notifySvc, notifyDb, "R/W", "SQL")
+Rel(historySvc, historyDb, "Insert / Query", "SQL")
+
+Rel(ticketSvc, seatSvc, "Удержать / подтвердить / освободить места", "gRPC")
+Rel(ticketSvc, paymentSvc, "Создать платёж / возврат", "REST, Idempotency-Key")
+Rel(paymentSvc, psp, "Платежи и возвраты", "HTTPS")
+Rel(psp, paymentSvc, "Результат оплаты", "Webhook")
+Rel(notifySvc, channels, "Сообщения", "SMTP / HTTPS")
+
+Rel(cinemaSvc, kafka, "Hall*, Cinema*", "outbox → Kafka")
+Rel(catalogSvc, kafka, "Movie*", "outbox → Kafka")
+Rel(scheduleSvc, kafka, "Session*", "outbox → Kafka")
+Rel(seatSvc, kafka, "Seats*", "outbox → Kafka")
+Rel(ticketSvc, kafka, "Booking*, Ticket*", "outbox → Kafka")
+Rel(paymentSvc, kafka, "Payment*, Refund*", "outbox → Kafka")
+
+Rel(kafka, scheduleSvc, "Hall*, Movie*", "consume")
+Rel(kafka, seatSvc, "HallLayoutChanged, Session*", "consume")
+Rel(kafka, ticketSvc, "Session*, Payment*, Refund*", "consume")
+Rel(kafka, notifySvc, "Ticket*, Booking*, Refund*", "consume")
+Rel(kafka, historySvc, "все события", "consume")
+
+SHOW_LEGEND()
+@enduml

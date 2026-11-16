@@ -1,0 +1,25 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title C4 · Уровень 1 — System Context: платформа сети кинотеатров
+
+Person(viewer, "Зритель", "Ищет фильмы и сеансы, покупает и возвращает билеты")
+Person(manager, "Менеджер кинотеатра", "Ведёт кинотеатры, залы, фильмы и расписание")
+Person(controller, "Контролёр зала", "Проверяет билеты на входе в зал")
+
+System(platform, "Платформа сети кинотеатров", "Афиша, расписание, выбор мест, покупка билетов, уведомления, история операций")
+
+System_Ext(psp, "Платёжный провайдер", "Эквайринг: приём оплаты картой / СБП, возвраты")
+System_Ext(messaging, "Email / SMS провайдеры", "Доставка писем и SMS")
+System_Ext(push, "Push-сервисы", "FCM / APNs")
+
+Rel(viewer, platform, "Ищет сеансы, покупает билеты", "HTTPS")
+Rel(manager, platform, "Управляет кинотеатрами и расписанием", "HTTPS")
+Rel(controller, platform, "Сканирует QR-код билета", "HTTPS")
+Rel(platform, psp, "Создаёт платежи и возвраты", "HTTPS / REST")
+Rel(psp, platform, "Сообщает о результате оплаты", "Webhook")
+Rel(platform, messaging, "Отправляет билеты и уведомления", "SMTP / HTTPS")
+Rel(platform, push, "Отправляет push-уведомления", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
