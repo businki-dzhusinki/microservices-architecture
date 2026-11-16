@@ -1,105 +1,39 @@
-@startuml context-map
-' Лабораторная работа №1, вариант 2225 — Сервис кинотеатров
-' Context Map предметной области
+@startuml
 
-title Context Map — платформа сети кинотеатров (вариант 2225)
+title Context Map — сервис кинотеатров
 
-skinparam defaultFontName "Helvetica"
 skinparam shadowing false
-skinparam legendBackgroundColor #FFFFFF
-skinparam roundCorner 12
-skinparam ArrowColor #444444
-skinparam ArrowFontSize 11
-skinparam rectangle {
-  FontSize 13
-  BorderColor #555555
-}
+skinparam roundCorner 10
 skinparam rectangle<<Core>> {
   BackgroundColor #FFE3C2
   BorderColor #D9480F
-  BorderThickness 2
 }
 skinparam rectangle<<Supporting>> {
   BackgroundColor #D7EBFF
   BorderColor #1C7ED6
 }
-skinparam rectangle<<Generic>> {
+skinparam rectangle<<External>> {
   BackgroundColor #EDEFF2
   BorderColor #6C757D
 }
-skinparam rectangle<<External>> {
-  BackgroundColor #FFFFFF
-  BorderColor #ADB5BD
-  BorderStyle dashed
-  FontColor #495057
-}
 
-' ---------- Bounded contexts ----------
+rectangle "**Identity & Access**\n----\nKeycloak" as identity <<External>>
+rectangle "**Cinema Network**\n----\nCinema Service" as cinema <<Supporting>>
+rectangle "**Movie Catalog**\n----\nMovie Catalog Service" as catalog <<Supporting>>
+rectangle "**Scheduling**\n----\nSchedule Service" as schedule <<Core>>
+rectangle "**Booking**\n----\nSeat Inventory Service\nTicketing Service" as booking <<Core>>
+rectangle "**Payment**\n----\nPayment Service" as payment <<External>>
+rectangle "**Notification**\n----\nNotification Service" as notification <<External>>
+rectangle "**Operation History**\n----\nOperation History Service" as history <<Supporting>>
 
-rectangle "**Identity & Access**\n<i>учётные записи, вход</i>\n----\nUser, Role\n(Keycloak, OIDC)" as identity <<Generic>>
-
-rectangle "**Cinema Network**\n<i>сеть кинотеатров</i>\n----\nCinema, Hall, Seat\n(схема зала)" as cinema <<Supporting>>
-
-rectangle "**Movie Catalog**\n<i>каталог фильмов</i>\n----\nMovie" as catalog <<Supporting>>
-
-rectangle "**Scheduling**\n<i>расписание сеансов</i>\n----\nSession, Tariff" as schedule <<Core>>
-
-rectangle "**Booking**\n<i>продажа билетов</i>\n----\nSessionSeat (место на сеансе)\nBooking, Ticket\n----\nSeat Inventory Service\nTicketing Service" as booking <<Core>>
-
-rectangle "**Payment**\n<i>оплата и возвраты</i>\n----\nPayment, Refund" as payment <<Generic>>
-
-rectangle "**Notification**\n<i>уведомления</i>\n----\nNotification, Template" as notification <<Generic>>
-
-rectangle "**Operation History**\n<i>история операций, аудит</i>\n----\nOperationRecord" as history <<Supporting>>
-
-rectangle "Платёжный провайдер\n(эквайринг)" as psp <<External>>
-rectangle "Email / SMS / Push\nпровайдеры" as channels <<External>>
-
-' ---------- Relationships ----------
-' Стрелка = направление взаимодействия (кто инициирует / кто публикует событие).
-' Сплошная линия — синхронный вызов (REST/gRPC), пунктир — асинхронные события (Kafka).
-' Подписи на концах: U — upstream, D — downstream, OHS/PL/CF/ACL/CS — паттерны DDD.
-
-catalog "U, OHS/PL" ..> "D, CS" schedule : фильмы в прокате\n(MoviePublished / MovieArchived)
-cinema "U, OHS/PL" ..> "D, CS" schedule : залы и их доступность\n(HallCreated / HallClosed)
-cinema "U, OHS/PL" ..> "D, CF" booking : схема мест зала\n(HallLayoutChanged)
-schedule "U, OHS/PL" ..> "D, CS" booking : сеансы и тарифы\n(SessionScheduled / SessionCancelled)
-
-identity "U, OHS" --> "D, CF" booking : идентификация покупателя\n(OIDC, JWT)
-
-booking "D, CS" --> "U, OHS" payment : запрос оплаты / возврата\n(REST)
-payment ..> booking : результат оплаты\n(PaymentSucceeded / PaymentFailed)
-payment "D, ACL" --> "U" psp : списание, возврат\n(API провайдера)
-
-booking "U, PL" ..> "D, CF" notification : билеты, отмены\n(TicketIssued / BookingCancelled)
-payment "U, PL" ..> "D, CF" notification : чеки, возвраты\n(RefundCompleted)
-notification "D, ACL" --> "U" channels : отправка сообщений
-
-booking ..> history : события
-payment ..> history : события
-schedule ..> history : события
-catalog ..> history : события
-cinema ..> history : события
-notification ..> history : факты доставки
-
-legend right
-  **Типы поддоменов**
-  <back:#FFE3C2>  Core  </back> — ключевой (конкурентное преимущество)
-  <back:#D7EBFF>  Supporting  </back> — вспомогательный
-  <back:#EDEFF2>  Generic  </back> — типовой (можно купить/взять готовое)
-
-  **Линии**
-  ——> синхронный вызов (REST / gRPC)
-  - - -> асинхронные события (Kafka, Published Language)
-
-  **Паттерны отношений**
-  U / D — upstream / downstream
-  OHS — Open Host Service, PL — Published Language
-  CS — Customer/Supplier, CF — Conformist
-  ACL — Anticorruption Layer
-
-  Operation History — Conformist ко всем
-  контекстам: потребляет общий поток событий.
-endlegend
+catalog --> schedule : информация о фильмах
+cinema --> schedule : информация о залах
+cinema --> booking : схема зала
+schedule --> booking : сеансы и цены
+identity --> booking : данные покупателя
+booking --> payment : оплата и возврат
+booking --> notification : отправка билетов
+booking --> history : история покупок
+payment --> history : история платежей
 
 @enduml
