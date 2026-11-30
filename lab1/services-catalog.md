@@ -13,6 +13,8 @@
 
 ## Сводная таблица
 
+В [указателе диаграмм уровня Component](diagrams/components.md) собраны схемы восьми микросервисов платформы.
+
 | # | Сервис | Контекст | Тип поддомена | Владеет данными | Хранилище |
 |---|---|---|---|---|---|
 | 1 | Cinema Service | Cinema Network | Supporting | Cinema, Hall, Seat | PostgreSQL |
@@ -20,10 +22,10 @@
 | 3 | Schedule Service | Scheduling | Core | Session, Tariff | PostgreSQL + Redis |
 | 4 | Seat Inventory Service | Booking | Core | SessionSeat | PostgreSQL + Redis |
 | 5 | Ticketing Service | Booking | Core | Booking, Ticket | PostgreSQL |
-| 6 | Payment Service | Payment | External | Payment, Refund | PostgreSQL |
-| 7 | Notification Service | Notification | External | Notification, Template, Preference | PostgreSQL |
+| 6 | Payment Service | Payment | Supporting | Payment, Refund | PostgreSQL |
+| 7 | Notification Service | Notification | Supporting | Notification, Template, Preference | PostgreSQL |
 | 8 | Operation History Service | Operation History | Supporting | OperationRecord | ClickHouse + S3 |
-| 9 | Identity & Access (Keycloak, готовый компонент) | Identity & Access | External | User, Role | БД Keycloak |
+| 9 | Identity & Access (Keycloak, готовый компонент) | Identity & Access | Generic | User, Role | БД Keycloak |
 
 ---
 
@@ -183,7 +185,7 @@ Payment Service (gRPC, синхронно, с ключом идемпотент�
 
 Communication:
 Внешнее: REST через API Gateway
-Внутреннее: gRPC (вызывает Seat Inventory и Payment), Kafka (получает сеансы и результаты оплаты, публикует изменения броней и билетов)
+Внутреннее: gRPC (вызывает Seat Inventory и Payment), Kafka (получает изменения сеансов от Schedule и результаты оплаты и возврата от Payment, публикует изменения броней и билетов)
 
 Scalability:
 Горизонтальное масштабирование по RPS.
@@ -191,6 +193,8 @@ PostgreSQL: основной узел + реплики для чтения, па
 ```
 
 ## 6. Payment Service
+
+На [диаграмме компонентов Payment Service](diagrams/c4-component.png) показан Anti-Corruption Layer (ACL) на границе с платёжным провайдером. Этот адаптер переводит команды оплаты и возврата в формат провайдера, а его ответы и webhook — в статусы Payment и Refund. Ticketing получает результаты в терминах платформы.
 
 ```
 Service: Payment Service
@@ -240,11 +244,12 @@ PUT /users/me/notification-preferences
 PUT /templates/{id} (admin)
 
 Dependencies:
-Email / SMS провайдеры
+Ticketing Service, Schedule Service и Payment Service (события через Kafka)
+Внешние провайдеры email, SMS и push
 
 Communication:
 Внешнее: REST через API Gateway (настройки уведомлений)
-Внутреннее: Kafka (получает события о билетах и возвратах)
+Внутреннее: Kafka (Ticketing сообщает о выпуске и возврате билетов, Schedule — о переносе и отмене сеансов, Payment — о результате возврата денег)
 
 Scalability:
 Асинхронные воркеры, масштабирование по отставанию потребителя Kafka.
