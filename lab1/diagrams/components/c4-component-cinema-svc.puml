@@ -1,0 +1,22 @@
+@startuml c4-component-cinema-svc
+!include <C4/C4_Component>
+
+title C4 · Уровень 3 — Cinema Service
+
+Container(gateway, "API Gateway", "Envoy")
+ContainerDb(cinemaDb, "Cinema DB", "PostgreSQL")
+ContainerQueue(kafka, "Kafka", "события")
+
+Container_Boundary(cinemaSvc, "Cinema Service") {
+  Component(api, "API кинотеатров", "Java", "Справочник сети и административные операции")
+  Component(halls, "Кинотеатры и залы", "Java", "Управление залами и схемами мест")
+  Component(relay, "Публикатор Outbox", "Java", "Отправляет сохранённые события в Kafka")
+}
+
+Rel(gateway, api, "Запросы REST")
+Rel(api, halls, "Запрашивает или изменяет зал")
+Rel(halls, cinemaDb, "Читает справочник, сохраняет изменения вместе с Outbox")
+Rel(relay, cinemaDb, "Читает Outbox и отмечает отправку")
+Rel(relay, kafka, "Публикует изменения залов и схем мест")
+
+@enduml

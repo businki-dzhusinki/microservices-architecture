@@ -1,0 +1,27 @@
+@startuml c4-component-schedule-svc
+!include <C4/C4_Component>
+
+title C4 · Уровень 3 — Schedule Service
+
+Container(gateway, "API Gateway", "Envoy")
+ContainerQueue(kafka, "Kafka", "события")
+ContainerDb(scheduleDb, "Schedule DB", "PostgreSQL")
+ContainerDb(cache, "Кэш расписания", "Redis")
+
+Container_Boundary(scheduleSvc, "Schedule Service") {
+  Component(api, "API расписания", "Java", "Поиск сеансов, создание, перенос и отмена")
+  Component(plan, "Планирование сеансов", "Java", "Проверяет прокат, доступность зала и пересечения по времени")
+  Component(refs, "Проекция залов и фильмов", "Java", "Применяет события справочников по eventId")
+  Component(relay, "Публикатор Outbox", "Java", "Отправляет сохранённые события в Kafka")
+}
+
+Rel(gateway, api, "Запросы REST")
+Rel(api, plan, "Запрашивает или изменяет расписание")
+Rel(kafka, refs, "Изменения залов и фильмов")
+Rel(refs, scheduleDb, "Обновляет локальные справочники")
+Rel(plan, scheduleDb, "Читает справочники, сохраняет сеансы, тарифы и Outbox")
+Rel(plan, cache, "Кэширует расписание")
+Rel(relay, scheduleDb, "Читает Outbox и отмечает отправку")
+Rel(relay, kafka, "Публикует сеансы, тарифы, переносы и отмены")
+
+@enduml

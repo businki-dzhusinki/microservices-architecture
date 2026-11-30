@@ -1,7 +1,7 @@
 @startuml c4-context
 !include <C4/C4_Context>
 
-title C4 · Уровень 1 - System Context: платформа сети кинотеатров
+title C4 System Context. Платформа сети кинотеатров
 
 Person(viewer, "Зритель", "Ищет фильмы и сеансы, покупает и возвращает билеты")
 Person(manager, "Менеджер кинотеатра", "Ведёт кинотеатры, залы, фильмы и расписание")
@@ -17,7 +17,7 @@ Rel(viewer, platform, "Ищет сеансы, покупает билеты", "H
 Rel(manager, platform, "Управляет кинотеатрами и расписанием", "HTTPS")
 Rel(controller, platform, "Сканирует QR-код билета", "HTTPS")
 Rel(platform, psp, "Создаёт платежи и возвраты", "HTTPS / REST")
-Rel(psp, platform, "Сообщает о результате оплаты и возвратов", "Webhook")
+Rel(psp, platform, "Сообщает результат оплаты или возврата через API Gateway", "HTTPS / webhook")
 Rel(platform, messaging, "Отправляет билеты и уведомления", "SMTP / HTTPS")
 Rel(platform, push, "Отправляет push-уведомления", "HTTPS")
 

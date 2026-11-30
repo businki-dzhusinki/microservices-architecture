@@ -1,0 +1,30 @@
+@startuml c4-component
+!include <C4/C4_Component>
+
+title C4 Component. Payment Service
+
+Container(ticketSvc, "Ticketing Service", "Java")
+Container(gateway, "API Gateway", "Envoy")
+System_Ext(psp, "Платёжный провайдер")
+ContainerDb(paymentDb, "Payment DB", "PostgreSQL")
+ContainerQueue(kafka, "Брокер событий", "Kafka")
+
+Container_Boundary(paymentSvc, "Payment Service") {
+  Component(api, "Платёжный API", "gRPC", "CreatePayment, GetPayment, CreateRefund")
+  Component(payments, "Платежи и возвраты", "Java", "Хранит состояние Payment и Refund, применяет ключи идемпотентности")
+  Component(acl, "Адаптер провайдера", "Java · Anti-Corruption Layer", "Проверяет подпись вебхука и переводит команды и результаты между моделями")
+  Component(relay, "Публикатор Outbox", "Java", "Отправляет события в Kafka")
+}
+
+Rel(ticketSvc, api, "Запрашивает оплату, статус и возврат", "gRPC")
+Rel(api, payments, "Передаёт команды и запросы")
+Rel(payments, acl, "Запрашивает платёж или возврат")
+Rel(acl, psp, "Создаёт платёж или возврат", "HTTPS / REST")
+Rel(psp, gateway, "Сообщает результат операции", "HTTPS / POST /webhooks/psp")
+Rel(gateway, acl, "Передаёт тело и заголовки подписи", "POST /webhooks/psp")
+Rel(acl, payments, "Передаёт проверенный результат во внутренней модели")
+Rel(payments, paymentDb, "Записывает состояние и Outbox одной транзакцией")
+Rel(relay, paymentDb, "Читает Outbox и отмечает отправку")
+Rel(relay, kafka, "Публикует результаты оплат и возвратов")
+
+@enduml

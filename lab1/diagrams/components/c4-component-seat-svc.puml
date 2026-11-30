@@ -1,0 +1,29 @@
+@startuml c4-component-seat-svc
+!include <C4/C4_Component>
+
+title C4 · Уровень 3 — Seat Inventory Service
+
+Container(gateway, "API Gateway", "Envoy")
+ContainerDb(seatDb, "Seat Inventory DB", "PostgreSQL")
+ContainerDb(cache, "Кэш карты мест", "Redis")
+Container(ticketSvc, "Ticketing Service", "Java")
+ContainerQueue(kafka, "Kafka", "события")
+
+Container_Boundary(seatSvc, "Seat Inventory Service") {
+  Component(map, "API карты мест", "Go", "Снимок карты и поток обновлений")
+  Component(stock, "Управление местами", "Go", "Удержание с TTL, подтверждение, освобождение и возврат")
+  Component(init, "Подготовка карты", "Go", "Обрабатывает события сеансов и схем залов по eventId")
+  Component(relay, "Публикатор Outbox", "Go", "Отправляет сохранённые события в Kafka")
+}
+
+Rel(gateway, map, "Запрашивает карту мест")
+Rel(map, cache, "Читает кэш карты мест")
+Rel(map, seatDb, "Читает состояние при промахе кэша")
+Rel(ticketSvc, stock, "Вызывает команды по gRPC")
+Rel(kafka, init, "Передаёт сеансы и схемы залов")
+Rel(init, seatDb, "Формирует места сеанса")
+Rel(stock, seatDb, "Пишет доступность и Outbox одной транзакцией")
+Rel(relay, seatDb, "Читает Outbox и отмечает отправку")
+Rel(relay, kafka, "Публикует изменения мест")
+
+@enduml
