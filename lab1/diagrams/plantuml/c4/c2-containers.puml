@@ -7,7 +7,11 @@ Person(viewer, "Зритель")
 Person(manager, "Менеджер кинотеатра")
 Person(controller, "Контролёр зала")
 
-System_Ext(psp, "Платёжный провайдер")
+together {
+  System_Ext(stripe, "Stripe")
+  System_Ext(adyen, "Adyen")
+  System_Ext(yookassa, "ЮKassa")
+}
 System_Ext(channels, "Email / SMS / Push")
 
 System_Boundary(platform, "Платформа сети кинотеатров") {
@@ -36,7 +40,7 @@ System_Boundary(platform, "Платформа сети кинотеатров") 
   ContainerDb(paymentDb, "Payment DB", "PostgreSQL")
   ContainerDb(notifyDb, "Notification DB", "PostgreSQL")
   ContainerDb(historyDb, "History DB", "ClickHouse")
-  ContainerDb(historyArchive, "Архив операций", "S3")
+  ContainerDb(historyCold, "Холодный том ClickHouse", "S3")
   ContainerQueue(kafka, "Брокер событий", "Kafka")
 }
 
@@ -54,12 +58,16 @@ Rel(gateway, seatSvc, "Карта и обновления мест", "REST / SSE
 Rel(gateway, ticketSvc, "Брони, билеты и возвраты", "REST")
 Rel(gateway, historySvc, "История, аудит и отчёты", "REST")
 Rel(gateway, notifySvc, "Настройки и журнал доставки", "REST")
-Rel(gateway, paymentSvc, "Передаёт вебхук и заголовки подписи", "POST /webhooks/psp")
+Rel(gateway, paymentSvc, "Передаёт вебхуки провайдеров", "POST /webhooks/{provider}")
 
 Rel(ticketSvc, seatSvc, "Удерживает, подтверждает и возвращает места", "gRPC")
 Rel(ticketSvc, paymentSvc, "Запрашивает оплату, статус и возврат", "gRPC")
-Rel(paymentSvc, psp, "Создаёт платёж или возврат через ACL", "HTTPS / REST")
-Rel(psp, gateway, "Сообщает результат оплаты или возврата", "HTTPS / POST /webhooks/psp")
+Rel(paymentSvc, stripe, "Платежи, статусы и возвраты", "HTTPS API")
+Rel(stripe, gateway, "Сообщает результат операции", "POST /webhooks/stripe")
+Rel(paymentSvc, adyen, "Платежи, статусы и возвраты", "HTTPS API")
+Rel(adyen, gateway, "Сообщает результат операции", "POST /webhooks/adyen")
+Rel(paymentSvc, yookassa, "Платежи, статусы и возвраты", "HTTPS API")
+Rel(yookassa, gateway, "Сообщает результат операции", "POST /webhooks/yookassa")
 Rel(notifySvc, channels, "Отправляет уведомления", "SMTP / HTTPS")
 
 Rel(cinemaSvc, cinemaDb, "Читает и меняет залы")
@@ -74,7 +82,7 @@ Rel(ticketSvc, ticketDb, "Хранит брони, билеты и состоя�
 Rel(paymentSvc, paymentDb, "Хранит платежи и возвраты")
 Rel(notifySvc, notifyDb, "Хранит настройки и доставку")
 Rel(historySvc, historyDb, "Записывает историю и читает отчёты")
-Rel(historySvc, historyArchive, "Архивирует записи старше трёх лет")
+Rel(historyDb, historyCold, "Переносит части по возрасту, читает их при запросах", "TTL 3 года")
 
 Rel(cinemaSvc, kafka, "Публикует изменения залов и схем")
 Rel(catalogSvc, kafka, "Публикует изменения фильмов")

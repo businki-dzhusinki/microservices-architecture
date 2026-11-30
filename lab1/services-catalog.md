@@ -15,7 +15,7 @@
 | Ticketing Service | Booking | Core | Booking, Ticket, SagaState | PostgreSQL |
 | Payment Service | Payment | Generic | Payment, Refund, IdempotencyKey | PostgreSQL |
 | Notification Service | Notification | Generic | Notification, NotificationTemplate, NotificationPreference | PostgreSQL |
-| Operation History Service | Operation History | Supporting | OperationRecord | ClickHouse, архив S3 |
+| Operation History Service | Operation History | Supporting | OperationRecord | ClickHouse с холодным томом S3 |
 | Keycloak | Identity & Access | Generic | User, Role | БД Keycloak |
 
 ## Обоснование декомпозиции
@@ -126,17 +126,19 @@ POST /tickets/validate (контролёр)
 
 ## 6. Payment Service
 
-Создаёт платежи и возвраты через HTTPS API провайдера. Внутренний [Anti-Corruption Layer](diagrams/c4/c3-components/payment.png) переводит запросы в API провайдера, а ответы и вебхуки в модель `Payment` и `Refund`. Через Kafka Payment публикует результаты в терминах платформы. Данные карт остаются у провайдера.
+Для ЛР допускаем кинотеатры на нескольких рынках. Для российских кинотеатров используем ЮKassa. Для кинотеатров на поддерживаемых рынках выбираем Stripe или Adyen по договору эквайринга. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Adyen](https://docs.adyen.com/online-payments/) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
 
-Провайдер вызывает `POST /webhooks/psp` через Envoy. Для этого маршрута Envoy передаёт исходное тело и заголовки подписи в Payment без пользовательского JWT. Адаптер проверяет подпись по правилам провайдера до изменения состояния. Payment игнорирует повторный переход и не откатывает итог по запоздалому событию.
+Envoy передаёт исходное тело и заголовки в Payment по трём маршрутам вебхуков, без пользовательского JWT. В ACL адаптер Stripe проверяет подпись по исходному телу, адаптер Adyen проверяет HMAC, адаптер ЮKassa сверяет статус через API аккаунта из платежа. [ACL](diagrams/c4/c3-components/payment.png) переводит проверенный результат в `Payment` и `Refund`. Payment сопоставляет внешний ID со своим платежом, игнорирует повторы и устаревшие переходы, публикует принятую смену состояния в Kafka. Данные карт остаются у провайдеров. [Stripe webhooks](https://docs.stripe.com/webhooks) · [Adyen HMAC](https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures/) · [Уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
 
-При таймауте Payment сверяет результат с провайдером. Повтор использует тот же ключ операции. Circuit breaker ограничивает вызовы при сбоях провайдера.
+После таймаута Payment сверяет статус у выбранного провайдера. Повтор сохраняет аккаунт и ключ операции. Circuit breaker ограничивает вызовы к каждому провайдеру.
 
 ```text
 gRPC CreatePayment
 gRPC GetPayment
 gRPC CreateRefund
-POST /webhooks/psp (провайдер, через Envoy)
+POST /webhooks/stripe
+POST /webhooks/adyen
+POST /webhooks/yookassa
 ```
 
 ## 7. Notification Service
@@ -152,7 +154,7 @@ PUT /templates/{id} (admin)
 
 ## 8. Operation History Service
 
-Читает из Kafka операции Ticketing и Payment. Записывает их в ClickHouse, отдаёт историю пользователя, аудит и отчёты о продажах. Параллелизм чтения Kafka ограничен числом партиций. Запись, дедупликация и архив описаны в [ADR-001](adr/ADR-001-operation-history.md).
+Читает из Kafka операции Ticketing и Payment. Пишет их в ClickHouse, отдаёт историю, аудит и отчёты. Параллелизм потребителей ограничен числом партиций Kafka. ClickHouse переносит подходящие части в S3 по TTL. History читает оба тома через ту же таблицу. [ADR-001](adr/ADR-001-operation-history.md#охлаждение-истории)
 
 ```text
 GET /users/me/history?from=&to=

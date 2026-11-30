@@ -29,7 +29,9 @@ rectangle "**Booking**\n----\nSeat Inventory Service\nTicketing Service" as book
 rectangle "**Payment**\n----\nPayment Service" as payment <<Generic>>
 rectangle "**Notification**\n----\nNotification Service" as notification <<Generic>>
 rectangle "**Operation History**\n----\nOperation History Service" as history <<Supporting>>
-rectangle "**Платёжный провайдер**" as psp <<External>>
+rectangle "**Stripe**" as stripe <<External>>
+rectangle "**Adyen**" as adyen <<External>>
+rectangle "**ЮKassa**" as yookassa <<External>>
 rectangle "**Email / SMS / Push**" as channels <<External>>
 
 catalog --> schedule : изменения фильмов (Kafka)
@@ -39,8 +41,12 @@ schedule --> booking : сеансы, цены, переносы и отмены 
 identity --> booking : идентификатор и роли из JWT\nчерез API Gateway
 booking --> payment : оплата, статус и возврат (gRPC)
 payment --> booking : результаты оплат и возвратов (Kafka)
-payment --> psp : команды оплаты и возврата через ACL (HTTPS)
-psp --> payment : результаты оплаты и возврата\n(webhook через API Gateway)
+payment --> stripe : оплата и возврат через ACL
+stripe --> payment : результаты через API Gateway
+payment --> adyen : оплата и возврат через ACL
+adyen --> payment : результаты через API Gateway
+payment --> yookassa : оплата и возврат через ACL
+yookassa --> payment : результаты через API Gateway
 booking --> notification : выпуск и возврат билетов (Kafka)
 schedule --> notification : перенос и отмена сеанса (Kafka)
 payment --> notification : результат денежного возврата (Kafka)

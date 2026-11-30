@@ -9,15 +9,21 @@ Person(controller, "Контролёр зала", "Проверяет билет
 
 System(platform, "Платформа сети кинотеатров", "Афиша, расписание, выбор мест, покупка билетов, уведомления, история операций")
 
-System_Ext(psp, "Платёжный провайдер", "Эквайринг: приём оплаты картой / СБП, возвраты")
+System_Ext(stripe, "Stripe", "Принимает платежи и проводит возвраты")
+System_Ext(adyen, "Adyen", "Принимает платежи и проводит возвраты")
+System_Ext(yookassa, "ЮKassa", "Принимает оплату картами и через СБП в России, проводит возвраты")
 System_Ext(messaging, "Email / SMS провайдеры", "Доставка писем и SMS")
 System_Ext(push, "Push-сервисы", "FCM / APNs")
 
 Rel(viewer, platform, "Ищет сеансы, покупает билеты", "HTTPS")
 Rel(manager, platform, "Управляет кинотеатрами и расписанием", "HTTPS")
 Rel(controller, platform, "Сканирует QR-код билета", "HTTPS")
-Rel(platform, psp, "Создаёт платежи и возвраты", "HTTPS / REST")
-Rel(psp, platform, "Сообщает результат оплаты или возврата через API Gateway", "HTTPS / webhook")
+Rel(platform, stripe, "Создаёт платежи и возвраты")
+Rel(stripe, platform, "Сообщает о результатах")
+Rel(platform, adyen, "Создаёт платежи и возвраты")
+Rel(adyen, platform, "Сообщает о результатах")
+Rel(platform, yookassa, "Создаёт платежи и возвраты")
+Rel(yookassa, platform, "Сообщает о результатах")
 Rel(platform, messaging, "Отправляет билеты и уведомления", "SMTP / HTTPS")
 Rel(platform, push, "Отправляет push-уведомления", "HTTPS")
 
