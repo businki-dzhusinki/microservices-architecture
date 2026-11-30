@@ -34,24 +34,24 @@ rectangle "**Adyen**" as adyen <<External>>
 rectangle "**ЮKassa**" as yookassa <<External>>
 rectangle "**Email / SMS / Push**" as channels <<External>>
 
-catalog --> schedule : изменения фильмов (Kafka)
-cinema --> schedule : изменения залов (Kafka)
-cinema --> booking : схемы мест (Kafka)
-schedule --> booking : сеансы, цены, переносы и отмены (Kafka)
-identity --> booking : идентификатор и роли из JWT\nчерез API Gateway
-booking --> payment : оплата, статус и возврат (gRPC)
-payment --> booking : результаты оплат и возвратов (Kafka)
+catalog --> schedule : изменения фильмов
+cinema --> schedule : изменения залов
+cinema --> booking : схемы мест
+schedule --> booking : сеансы, цены, переносы и отмены
+identity --> booking : идентификатор и роли пользователя
+booking --> payment : запрос оплаты, статуса или возврата
+payment --> booking : результаты оплат и возвратов
 payment --> stripe : оплата и возврат через ACL
-stripe --> payment : результаты через API Gateway
+stripe --> payment : результаты оплат и возвратов
 payment --> adyen : оплата и возврат через ACL
-adyen --> payment : результаты через API Gateway
+adyen --> payment : результаты оплат и возвратов
 payment --> yookassa : оплата и возврат через ACL
-yookassa --> payment : результаты через API Gateway
-booking --> notification : выпуск и возврат билетов (Kafka)
-schedule --> notification : перенос и отмена сеанса (Kafka)
-payment --> notification : результат денежного возврата (Kafka)
+yookassa --> payment : результаты оплат и возвратов
+booking --> notification : выпуск и возврат билетов
+schedule --> notification : перенос и отмена сеанса
+payment --> notification : результат денежного возврата
 notification --> channels : отправка уведомлений
-booking --> history : брони, покупки и возвраты (Kafka)
-payment --> history : оплаты и денежные возвраты (Kafka)
+booking --> history : брони, покупки и возвраты
+payment --> history : оплаты и денежные возвраты
 
 @enduml
