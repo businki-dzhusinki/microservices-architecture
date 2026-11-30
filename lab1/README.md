@@ -6,14 +6,12 @@
 
 | Схема | Что показывает | PNG | PlantUML |
 |---|---|---|---|
-| C1. Контекст системы | Зрителя, сотрудников, платформу и внешние системы | [Открыть](diagrams/c4/c1-system-context.png) | [Исходник](diagrams/plantuml/c4/c1-system-context.puml) |
-| C2. Контейнеры | Сервисы, их БД, Kafka и связи между ними | [Открыть](diagrams/c4/c2-containers.png) | [Исходник](diagrams/plantuml/c4/c2-containers.puml) |
-| C3. Компоненты | Устройство одного сервиса | [Список схем](#c3-компоненты-сервисов) | [Папка исходников](diagrams/plantuml/c4/c3-components/) |
-| Context Map (DDD) | Предметные контексты и обмен между ними | [Открыть](diagrams/context-map.png) | [Исходник](diagrams/plantuml/context-map.puml) |
+| C1. Контекст системы | зрителя, сотрудников, платформу и внешние системы | [Открыть](diagrams/c4/c1-system-context.png) | [Исходник](diagrams/plantuml/c4/c1-system-context.puml) |
+| C2. Контейнеры | сервисы, их БД, Kafka и связи между ними | [Открыть](diagrams/c4/c2-containers.png) | [Исходник](diagrams/plantuml/c4/c2-containers.puml) |
+| C3. Компоненты | компоненты и зависимости сервисов, 8 схем | [Список схем](#c3-компоненты-сервисов) | [Папка исходников](diagrams/plantuml/c4/c3-components/) |
+| Context Map (DDD) | предметные контексты и обмен между ними | [Открыть](diagrams/context-map.png) | [Исходник](diagrams/plantuml/context-map.puml) |
 
 ## C3. Компоненты сервисов
-
-У платформы восемь микросервисов. На каждой схеме C3 показаны компоненты одного сервиса и его зависимости.
 
 | Сервис | PNG | PlantUML |
 |---|---|---|
@@ -28,10 +26,9 @@
 
 ## Обновление PNG
 
-Выполните из `lab1/diagrams` после правок в `plantuml/`.
-
 ```sh
-plantuml -tpng -o "$PWD" plantuml/context-map.puml
-plantuml -tpng -o "$PWD/c4" plantuml/c4/*.puml
+cd lab1/diagrams &&
+plantuml -tpng -o "$PWD" plantuml/context-map.puml &&
+plantuml -tpng -o "$PWD/c4" plantuml/c4/*.puml &&
 plantuml -tpng -o "$PWD/c4/c3-components" plantuml/c4/c3-components/*.puml
 ```

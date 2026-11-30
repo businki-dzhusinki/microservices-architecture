@@ -126,7 +126,7 @@ POST /tickets/validate (контролёр)
 
 ## 6. Payment Service
 
-Для ЛР допускаем кинотеатры на нескольких рынках. Для российских кинотеатров используем ЮKassa. Для кинотеатров на поддерживаемых рынках выбираем Stripe или Adyen по договору эквайринга. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Adyen](https://docs.adyen.com/online-payments/) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
+В модели ЛР российские кинотеатры используют ЮKassa, кинотеатры на других поддерживаемых рынках выбирают Stripe или Adyen по договору эквайринга. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Adyen](https://docs.adyen.com/online-payments/) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
 
 Envoy передаёт исходное тело и заголовки в Payment по трём маршрутам вебхуков, без пользовательского JWT. В ACL адаптер Stripe проверяет подпись по исходному телу, адаптер Adyen проверяет HMAC, адаптер ЮKassa сверяет статус через API аккаунта из платежа. [ACL](diagrams/c4/c3-components/payment.png) переводит проверенный результат в `Payment` и `Refund`. Payment сопоставляет внешний ID со своим платежом, игнорирует повторы и устаревшие переходы, публикует принятую смену состояния в Kafka. Данные карт остаются у провайдеров. [Stripe webhooks](https://docs.stripe.com/webhooks) · [Adyen HMAC](https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures/) · [Уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
 
@@ -145,9 +145,9 @@ POST /webhooks/yookassa
 
 Отправляет билеты, напоминания, сообщения о переносе или отмене и подтверждения возврата по email, SMS и push. Через Kafka получает выпуски и возвраты билетов от Ticketing, переносы и отмены сеансов от Schedule, результаты денежных возвратов от Payment. Воркеры выбирают шаблон и канал по настройкам пользователя. Масштабируем их по отставанию от Kafka. После исчерпания повторов сообщение попадает в DLQ.
 
-Для российских кинотеатров в ЛР используем Unisender Go для писем и SMS Aero для SMS. На других подключённых рынках используем SendGrid для писем и Twilio для SMS. [Unisender Go](https://godocs.unisender.ru/web-api-ref) · [SMS Aero](https://smsaero.ru/integration/documentation/api/) · [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) · [Twilio SMS](https://www.twilio.com/docs/messaging/api/message-resource)
-
-Push на Android отправляем через FCM, на iOS через APNs. [FCM](https://firebase.google.com/docs/cloud-messaging/android/get-started) · [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns)
+- email · [Unisender Go](https://godocs.unisender.ru/web-api-ref) для РФ, [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) для других подключённых рынков
+- SMS · [SMS Aero](https://smsaero.ru/integration/documentation/api/) для РФ, [Twilio](https://www.twilio.com/docs/messaging/api/message-resource) для других подключённых рынков
+- push · [FCM](https://firebase.google.com/docs/cloud-messaging/android/get-started) для Android, [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns) для iOS
 
 ```text
 GET /users/me/notifications
