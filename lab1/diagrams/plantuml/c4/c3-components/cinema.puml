@@ -1,7 +1,7 @@
-@startuml c4-component-cinema-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Cinema Service
+title C3. Компоненты Cinema Service
 
 Container(gateway, "API Gateway", "Envoy")
 ContainerDb(cinemaDb, "Cinema DB", "PostgreSQL")

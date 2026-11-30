@@ -1,7 +1,7 @@
-@startuml c4-context
+@startuml
 !include <C4/C4_Context>
 
-title C4 System Context. Платформа сети кинотеатров
+title C1. Контекст сети кинотеатров
 
 Person(viewer, "Зритель", "Ищет фильмы и сеансы, покупает и возвращает билеты")
 Person(manager, "Менеджер кинотеатра", "Ведёт кинотеатры, залы, фильмы и расписание")

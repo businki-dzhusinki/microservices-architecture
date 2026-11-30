@@ -1,7 +1,7 @@
-@startuml c4-component
+@startuml
 !include <C4/C4_Component>
 
-title C4 Component. Payment Service
+title C3. Компоненты Payment Service
 
 Container(ticketSvc, "Ticketing Service", "Java")
 Container(gateway, "API Gateway", "Envoy")

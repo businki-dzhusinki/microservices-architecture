@@ -1,7 +1,7 @@
-@startuml c4-component-history-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Operation History Service
+title C3. Компоненты Operation History Service
 
 ContainerQueue(kafka, "Kafka", "события")
 ContainerDb(historyDb, "History DB", "ClickHouse")

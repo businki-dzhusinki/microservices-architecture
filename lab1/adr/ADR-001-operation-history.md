@@ -16,7 +16,7 @@
 
 ## Решение
 
-Выбираем History Service с Kafka и ClickHouse. Ticketing и Payment хранят текущее состояние и Outbox. History владеет своим хранилищем. [C4 Container](../diagrams/c4-container.png) · [Компоненты History](../diagrams/components/c4-component-history-svc.png)
+Выбираем History Service с Kafka и ClickHouse. Ticketing и Payment хранят текущее состояние и Outbox. History владеет своим хранилищем. [C2. Контейнеры](../diagrams/c4/c2-containers.png) · [Компоненты History](../diagrams/c4/c3-components/operation-history.png)
 
 1. Ticketing публикует события броней, покупок и возвратов билетов. Payment публикует результаты оплат и денежных возвратов.
 2. Источник сохраняет операцию и событие в одной транзакции. Публикатор отмечает отправку после подтверждения Kafka. History фиксирует offset после записи в ClickHouse. Повторы сохраняют тот же `eventId`.

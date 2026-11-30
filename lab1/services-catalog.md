@@ -1,6 +1,6 @@
 # Каталог микросервисов сети кинотеатров
 
-[ЛР1, вариант 2225](https://guest-ivisaev-lab-generator.cloud.cosm-lab.science/?variant=2225) · [Context Map](diagrams/context-map.png) · [C4 System Context](diagrams/c4-context.png) · [C4 Container](diagrams/c4-container.png) · [C4 Component](diagrams/components.md) · [ADR-001](adr/ADR-001-operation-history.md)
+[ЛР1, вариант 2225](README.md) · [Диаграммы](README.md#диаграммы)
 
 Каждый сервис владеет своей БД. Клиенты используют REST/JSON через Envoy. Envoy проверяет JWT на пользовательских маршрутах. Сервисы вызывают друг друга по gRPC и обмениваются событиями через Kafka.
 
@@ -126,7 +126,7 @@ POST /tickets/validate (контролёр)
 
 ## 6. Payment Service
 
-Создаёт платежи и возвраты через HTTPS API провайдера. Внутренний [Anti-Corruption Layer](diagrams/c4-component.png) переводит запросы в API провайдера, а ответы и вебхуки в модель `Payment` и `Refund`. Через Kafka Payment публикует результаты в терминах платформы. Данные карт остаются у провайдера.
+Создаёт платежи и возвраты через HTTPS API провайдера. Внутренний [Anti-Corruption Layer](diagrams/c4/c3-components/payment.png) переводит запросы в API провайдера, а ответы и вебхуки в модель `Payment` и `Refund`. Через Kafka Payment публикует результаты в терминах платформы. Данные карт остаются у провайдера.
 
 Провайдер вызывает `POST /webhooks/psp` через Envoy. Для этого маршрута Envoy передаёт исходное тело и заголовки подписи в Payment без пользовательского JWT. Адаптер проверяет подпись по правилам провайдера до изменения состояния. Payment игнорирует повторный переход и не откатывает итог по запоздалому событию.
 

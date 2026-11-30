@@ -1,7 +1,7 @@
-@startuml c4-container
+@startuml
 !include <C4/C4_Container>
 
-title C4 Container. Платформа сети кинотеатров
+title C2. Контейнеры платформы
 
 Person(viewer, "Зритель")
 Person(manager, "Менеджер кинотеатра")

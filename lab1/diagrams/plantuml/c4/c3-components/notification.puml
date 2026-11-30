@@ -1,7 +1,7 @@
-@startuml c4-component-notify-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Notification Service
+title C3. Компоненты Notification Service
 
 Container(gateway, "API Gateway", "Envoy")
 ContainerDb(notifyDb, "Notification DB", "PostgreSQL")

@@ -1,7 +1,7 @@
-@startuml c4-component-seat-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Seat Inventory Service
+title C3. Компоненты Seat Inventory Service
 
 Container(gateway, "API Gateway", "Envoy")
 ContainerDb(seatDb, "Seat Inventory DB", "PostgreSQL")
