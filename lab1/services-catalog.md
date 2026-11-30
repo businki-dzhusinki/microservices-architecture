@@ -145,6 +145,10 @@ POST /webhooks/yookassa
 
 Отправляет билеты, напоминания, сообщения о переносе или отмене и подтверждения возврата по email, SMS и push. Через Kafka получает выпуски и возвраты билетов от Ticketing, переносы и отмены сеансов от Schedule, результаты денежных возвратов от Payment. Воркеры выбирают шаблон и канал по настройкам пользователя. Масштабируем их по отставанию от Kafka. После исчерпания повторов сообщение попадает в DLQ.
 
+Для российских кинотеатров в ЛР используем Unisender Go для писем и SMS Aero для SMS. На других подключённых рынках используем SendGrid для писем и Twilio для SMS. [Unisender Go](https://godocs.unisender.ru/web-api-ref) · [SMS Aero](https://smsaero.ru/integration/documentation/api/) · [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) · [Twilio SMS](https://www.twilio.com/docs/messaging/api/message-resource)
+
+Push на Android отправляем через FCM, на iOS через APNs. [FCM](https://firebase.google.com/docs/cloud-messaging/android/get-started) · [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns)
+
 ```text
 GET /users/me/notifications
 GET /users/me/notification-preferences
