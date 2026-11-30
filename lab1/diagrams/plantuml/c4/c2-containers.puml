@@ -1,0 +1,97 @@
+@startuml
+!include <C4/C4_Container>
+
+title C2. Контейнеры платформы
+
+Person(viewer, "Зритель")
+Person(manager, "Менеджер кинотеатра")
+Person(controller, "Контролёр зала")
+
+together {
+  System_Ext(stripe, "Stripe", "подключённые зарубежные рынки")
+  System_Ext(yookassa, "ЮKassa", "российский рынок")
+}
+System_Ext(channels, "Провайдеры уведомлений", "<b>РФ</b>\nemail · Unisender Go\nSMS · SMS Aero\n\n<b>зарубежные рынки</b>\nemail · SendGrid\nSMS · Twilio\n\n<b>push</b>\nAndroid · FCM / iOS · APNs")
+
+System_Boundary(platform, "Платформа сети кинотеатров") {
+  Container(app, "Web / Mobile", "React, iOS, Android")
+  Container(gateway, "API Gateway", "Envoy")
+  Container(idp, "Identity & Access", "Keycloak")
+
+  Container(cinemaSvc, "Cinema Service", "Java")
+  Container(catalogSvc, "Movie Catalog Service", "Java")
+  Container(scheduleSvc, "Schedule Service", "Java")
+  Container(seatSvc, "Seat Inventory Service", "Go")
+  Container(ticketSvc, "Ticketing Service", "Java")
+  Container(paymentSvc, "Payment Service", "Java")
+  Container(notifySvc, "Notification Service", "Go")
+  Container(historySvc, "Operation History Service", "Java")
+
+  ContainerDb(cinemaDb, "Cinema DB", "PostgreSQL")
+  ContainerDb(catalogDb, "Catalog DB", "PostgreSQL")
+  ContainerDb(catalogMedia, "Медиафайлы", "S3")
+  ContainerDb(catalogCache, "Кэш каталога", "Redis")
+  ContainerDb(scheduleDb, "Schedule DB", "PostgreSQL")
+  ContainerDb(scheduleCache, "Кэш расписания", "Redis")
+  ContainerDb(seatDb, "Seat Inventory DB", "PostgreSQL")
+  ContainerDb(seatCache, "Кэш карты мест", "Redis")
+  ContainerDb(ticketDb, "Ticketing DB", "PostgreSQL")
+  ContainerDb(paymentDb, "Payment DB", "PostgreSQL")
+  ContainerDb(notifyDb, "Notification DB", "PostgreSQL")
+  ContainerDb(historyDb, "History DB", "ClickHouse")
+  ContainerDb(historyCold, "Холодный том ClickHouse", "S3")
+  ContainerQueue(kafka, "Брокер событий", "Kafka")
+}
+
+Rel(viewer, app, "Выбирает сеанс и покупает билет")
+Rel(manager, app, "Ведёт залы и расписание")
+Rel(controller, app, "Проверяет билеты")
+Rel(app, idp, "Входит в систему", "OIDC")
+Rel(app, gateway, "Вызывает API платформы", "HTTPS / REST")
+Rel(gateway, idp, "Получает ключи проверки JWT", "HTTPS / JWKS")
+
+Rel(gateway, cinemaSvc, "Кинотеатры и залы", "REST")
+Rel(gateway, catalogSvc, "Каталог фильмов", "REST")
+Rel(gateway, scheduleSvc, "Сеансы и расписание", "REST")
+Rel(gateway, seatSvc, "Карта и обновления мест", "REST / SSE")
+Rel(gateway, ticketSvc, "Брони, билеты и возвраты", "REST")
+Rel(gateway, historySvc, "История, аудит и отчёты", "REST")
+Rel(gateway, notifySvc, "Настройки и журнал доставки", "REST")
+Rel(gateway, paymentSvc, "Передаёт вебхуки провайдеров", "POST /webhooks/{provider}")
+
+Rel(ticketSvc, seatSvc, "Удерживает, подтверждает и возвращает места", "gRPC")
+Rel(ticketSvc, paymentSvc, "Запрашивает оплату, статус и возврат", "gRPC")
+Rel(paymentSvc, stripe, "Платежи, статусы и возвраты", "HTTPS API")
+Rel(stripe, gateway, "Сообщает результат операции", "POST /webhooks/stripe")
+Rel(paymentSvc, yookassa, "Платежи, статусы и возвраты", "HTTPS API")
+Rel(yookassa, gateway, "Сообщает результат операции", "POST /webhooks/yookassa")
+Rel(notifySvc, channels, "Отправляет email, SMS и push", "HTTPS")
+
+Rel(cinemaSvc, cinemaDb, "Читает и меняет залы")
+Rel(catalogSvc, catalogDb, "Читает и меняет фильмы")
+Rel(catalogSvc, catalogMedia, "Хранит постеры и трейлеры")
+Rel(catalogSvc, catalogCache, "Кэширует каталог")
+Rel(scheduleSvc, scheduleDb, "Хранит сеансы и тарифы")
+Rel(scheduleSvc, scheduleCache, "Кэширует расписание")
+Rel(seatSvc, seatDb, "Хранит доступность, удержания и Outbox")
+Rel(seatSvc, seatCache, "Кэширует карту мест")
+Rel(ticketSvc, ticketDb, "Хранит брони, билеты и состояние саги")
+Rel(paymentSvc, paymentDb, "Хранит платежи и возвраты")
+Rel(notifySvc, notifyDb, "Хранит настройки и доставку")
+Rel(historySvc, historyDb, "Записывает историю и читает отчёты")
+Rel(historyDb, historyCold, "Переносит части по возрасту, читает их при запросах", "TTL 3 года")
+
+Rel(cinemaSvc, kafka, "Публикует изменения залов и схем")
+Rel(catalogSvc, kafka, "Публикует изменения фильмов")
+Rel(kafka, scheduleSvc, "Изменения залов и фильмов")
+Rel(scheduleSvc, kafka, "Публикует сеансы, цены и изменения")
+Rel(kafka, seatSvc, "Сеансы и схемы залов")
+Rel(seatSvc, kafka, "Публикует изменения мест")
+Rel(kafka, ticketSvc, "Сеансы, тарифы и результаты оплаты")
+Rel(ticketSvc, kafka, "Публикует события броней и билетов")
+Rel(paymentSvc, kafka, "Публикует результаты оплат и возвратов")
+Rel(kafka, notifySvc, "Билеты, изменения сеансов и денежные возвраты")
+Rel(kafka, historySvc, "Брони, покупки, оплаты и возвраты")
+
+SHOW_LEGEND()
+@enduml

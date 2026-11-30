@@ -1,7 +1,9 @@
-@startuml c4-context
+@startuml
 !include <C4/C4_Context>
 
-title C4 · Уровень 1 — System Context: платформа сети кинотеатров
+skinparam wrapWidth 230
+
+title C1. Контекст сети кинотеатров
 
 Person(viewer, "Зритель", "Ищет фильмы и сеансы, покупает и возвращает билеты")
 Person(manager, "Менеджер кинотеатра", "Ведёт кинотеатры, залы, фильмы и расписание")
@@ -9,17 +11,21 @@ Person(controller, "Контролёр зала", "Проверяет билет
 
 System(platform, "Платформа сети кинотеатров", "Афиша, расписание, выбор мест, покупка билетов, уведомления, история операций")
 
-System_Ext(psp, "Платёжный провайдер", "Эквайринг: приём оплаты картой / СБП, возвраты")
-System_Ext(messaging, "Email / SMS провайдеры", "Доставка писем и SMS")
-System_Ext(push, "Push-сервисы", "FCM / APNs")
+Boundary(payments, "Платёжные провайдеры") {
+  System_Ext(stripe, "Stripe", "подключённые зарубежные рынки")
+  System_Ext(yookassa, "ЮKassa", "РФ · карты и СБП")
+}
+
+System_Ext(notifications, "Провайдеры уведомлений", "<b>РФ</b>\nemail · Unisender Go\nSMS · SMS Aero\n\n<b>зарубежные рынки</b>\nemail · SendGrid\nSMS · Twilio\n\n<b>push</b>\nAndroid · FCM / iOS · APNs")
 
 Rel(viewer, platform, "Ищет сеансы, покупает билеты", "HTTPS")
 Rel(manager, platform, "Управляет кинотеатрами и расписанием", "HTTPS")
 Rel(controller, platform, "Сканирует QR-код билета", "HTTPS")
-Rel(platform, psp, "Создаёт платежи и возвраты", "HTTPS / REST")
-Rel(psp, platform, "Сообщает о результате оплаты", "Webhook")
-Rel(platform, messaging, "Отправляет билеты и уведомления", "SMTP / HTTPS")
-Rel(platform, push, "Отправляет push-уведомления", "HTTPS")
+Rel(platform, stripe, "Оплата и возвраты")
+Rel(stripe, platform, "Результаты операций")
+Rel(platform, yookassa, "Оплата и возвраты")
+Rel(yookassa, platform, "Результаты операций")
+Rel_R(platform, notifications, "Отправляет билеты и уведомления")
 
 SHOW_LEGEND()
 @enduml

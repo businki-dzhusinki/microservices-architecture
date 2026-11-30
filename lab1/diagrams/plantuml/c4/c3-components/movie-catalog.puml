@@ -1,11 +1,12 @@
-@startuml c4-component-catalog-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Movie Catalog Service
+title C3. Компоненты Movie Catalog Service
 
 Container(gateway, "API Gateway", "Envoy")
 ContainerDb(catalogDb, "Catalog DB", "PostgreSQL")
 ContainerDb(media, "Медиафайлы", "S3")
+ContainerDb(cache, "Кэш каталога", "Redis")
 ContainerQueue(kafka, "Kafka", "события")
 
 Container_Boundary(catalogSvc, "Movie Catalog Service") {
@@ -18,6 +19,7 @@ Rel(gateway, api, "Запросы REST")
 Rel(api, movies, "Передаёт фильтры и команды")
 Rel(movies, catalogDb, "Читает фильмы, сохраняет изменения вместе с Outbox")
 Rel(movies, media, "Сохраняет постеры и трейлеры")
+Rel(movies, cache, "Кэширует карточки фильмов")
 Rel(relay, catalogDb, "Читает Outbox и отмечает отправку")
 Rel(relay, kafka, "Публикует изменения фильмов")
 

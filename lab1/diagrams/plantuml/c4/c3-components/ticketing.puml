@@ -1,7 +1,7 @@
-@startuml c4-component-ticket-svc
+@startuml
 !include <C4/C4_Component>
 
-title C4 · Уровень 3 — Ticketing Service
+title C3. Компоненты Ticketing Service
 
 Container(gateway, "API Gateway", "Envoy")
 ContainerQueue(kafka, "Kafka", "события")
@@ -13,19 +13,20 @@ Container_Boundary(ticketSvc, "Ticketing Service") {
   Component(api, "API бронирований и билетов", "Java", "Покупка, возврат и проверка билетов")
   Component(saga, "Координатор бронирования", "Java", "Ведёт шаги покупки и возврата")
   Component(tickets, "Электронные билеты", "Java", "Выпуск и проверка подписанных QR-кодов")
-  Component(inbox, "Обработчик событий", "Java", "Принимает результаты оплаты и изменения сеансов по eventId")
+  Component(inbox, "Обработчик событий", "Java", "Применяет события сеансов и платежей по eventId")
   Component(relay, "Публикатор Outbox", "Java", "Отправляет сохранённые события в Kafka")
 }
 
 Rel(gateway, api, "Запросы REST")
 Rel(api, saga, "Создаёт бронь или запрашивает возврат")
 Rel(api, tickets, "Запрашивает и проверяет билеты")
-Rel(kafka, inbox, "Передаёт результаты и отмены")
+Rel(kafka, inbox, "Сеансы, тарифы, результаты оплаты и возврата")
+Rel(inbox, ticketDb, "Обновляет проекцию сеансов и тарифов")
 Rel(inbox, saga, "Продолжает или отменяет бронь")
-Rel(saga, seatSvc, "Удерживает, подтверждает и освобождает места (gRPC)")
-Rel(saga, paymentSvc, "Создаёт оплату или возврат с ключом идемпотентности (gRPC)")
+Rel(saga, seatSvc, "Удерживает, подтверждает, освобождает и возвращает места", "gRPC")
+Rel(saga, paymentSvc, "Запрашивает оплату, статус и возврат", "gRPC")
 Rel(saga, tickets, "Выпускает или аннулирует билет")
-Rel(saga, ticketDb, "Сохраняет бронь, состояние саги и Outbox")
+Rel(saga, ticketDb, "Читает тарифы, сохраняет бронь, сагу и Outbox")
 Rel(tickets, ticketDb, "Читает билеты, сохраняет изменения с Outbox")
 Rel(relay, ticketDb, "Читает Outbox и отмечает отправку")
 Rel(relay, kafka, "Публикует события броней и билетов")

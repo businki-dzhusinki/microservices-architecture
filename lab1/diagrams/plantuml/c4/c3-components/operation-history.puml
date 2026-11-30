@@ -1,0 +1,22 @@
+@startuml
+!include <C4/C4_Component>
+
+title C3. Компоненты Operation History Service
+
+ContainerQueue(kafka, "Kafka", "события")
+ContainerDb(historyDb, "History DB", "ClickHouse", "Горячий том и холодный том S3 с переносом по TTL")
+Container(gateway, "API Gateway", "Envoy")
+
+Container_Boundary(historySvc, "Operation History Service") {
+  Component(ingest, "Приём событий", "Java", "Преобразует события Ticketing и Payment в OperationRecord")
+  Component(writer, "Запись истории", "Java", "Сохраняет запись с eventId")
+  Component(read, "API истории и отчётов", "Java", "История, аудит и выручка с дедупликацией по eventId")
+}
+
+Rel(kafka, ingest, "Передаёт события броней, покупок, оплат и возвратов")
+Rel(ingest, writer, "Передаёт запись и eventId")
+Rel(writer, historyDb, "Добавляет операцию")
+Rel(gateway, read, "Запросы REST")
+Rel(read, historyDb, "Читает историю и агрегаты через SQL")
+
+@enduml

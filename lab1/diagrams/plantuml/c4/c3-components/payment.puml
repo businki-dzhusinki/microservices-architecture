@@ -1,0 +1,46 @@
+@startuml
+!include <C4/C4_Component>
+
+title C3. Компоненты Payment Service
+
+AddRelTag("webhook", $textColor="#1D4E89", $lineColor="#1D4E89")
+AddRelTag("providerApi", $textColor="#6A3B16", $lineColor="#6A3B16", $lineStyle=DashedLine())
+
+Container(ticketSvc, "Ticketing Service", "Java")
+System_Ext(stripe, "Stripe", "подключённые\nзарубежные рынки")
+System_Ext(yookassa, "ЮKassa", "российский рынок")
+Container(gateway, "API Gateway", "Envoy")
+ContainerDb(paymentDb, "Payment DB", "PostgreSQL")
+ContainerQueue(kafka, "Брокер событий", "Kafka")
+
+Container_Boundary(paymentSvc, "Payment Service") {
+  Component(api, "Платёжный API", "gRPC", "CreatePayment, GetPayment, CreateRefund")
+  Component(webhooks, "Обработчик вебхуков", "HTTP", "выбирает адаптер по маршруту")
+  Component(payments, "Платежи и возвраты", "Java", "выбирает провайдера по рынку кинотеатра\nи сохраняет аккаунт в платеже")
+  Component(acl, "Адаптеры Stripe и ЮKassa", "Java · Anti-Corruption Layer", "вызывают API, проверяют вебхуки\nи переводят результаты в модель Payment")
+  Component(relay, "Публикатор Outbox", "Java", "Отправляет события в Kafka")
+}
+
+Rel_D(ticketSvc, api, "Запрашивает оплату, статус и возврат", "gRPC")
+Rel_D(api, payments, "Передаёт команды и запросы")
+
+Rel_R(stripe, gateway, "отправляет вебхук", "POST /webhooks/stripe", $tags="webhook")
+Rel_R(yookassa, gateway, "отправляет вебхук", "POST /webhooks/yookassa", $tags="webhook")
+Rel_D(gateway, webhooks, "передаёт исходное тело\nи заголовки", "HTTP", $tags="webhook")
+Rel_D(webhooks, acl, "проверяет через адаптер", $tags="webhook")
+Rel(webhooks, payments, "передаёт проверенный результат", $tags="webhook")
+
+Rel_R(payments, acl, "передаёт команду, аккаунт\nи ключ операции", $tags="providerApi")
+Rel_U(acl, stripe, "создаёт платежи и возвраты,\nчитает статусы", "HTTPS API", $tags="providerApi")
+Rel_U(acl, yookassa, "создаёт платежи и возвраты,\nсверяет статус платежа", "HTTPS API", $tags="providerApi")
+
+Rel_D(payments, paymentDb, "Записывает состояние и Outbox одной транзакцией")
+Rel(relay, paymentDb, "Читает Outbox и отмечает отправку")
+Rel(relay, kafka, "Публикует результаты оплат и возвратов")
+
+legend bottom
+  <color:#1D4E89>━━ входящие вебхуки</color>
+  <color:#6A3B16>┄┄ исходящие вызовы API провайдеров</color>
+endlegend
+
+@enduml

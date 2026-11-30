@@ -1,48 +1,66 @@
-# Каталог микросервисов
+# Каталог микросервисов сети кинотеатров
 
-Лабораторная работа №1, вариант 2225 - платформа сети кинотеатров.
+[ЛР1, вариант 2225](README.md) · [Диаграммы](README.md#диаграммы)
 
-Общие правила для всех сервисов:
+Каждый сервис владеет своей БД. Клиенты используют REST/JSON через Envoy. Envoy проверяет JWT на пользовательских маршрутах. Сервисы вызывают друг друга по gRPC и обмениваются событиями через Kafka.
 
-- **Своя БД у каждого сервиса**. Сервисы не читают чужие таблицы.
-- **Внешний API** - REST/JSON через API Gateway.
-- **Внутренние синхронные вызовы** - gRPC.
-- **События** публикуются в Kafka через Transactional Outbox: запись в БД и событие сохраняются одной транзакцией.
-- **Потребители событий идемпотентны.** Повторно пришедшее событие отбрасывается по `eventId`.
-- **Сервисы stateless.** Масштабирование горизонтальное в Kubernetes (HPA по CPU или RPS).
+Сервис сохраняет изменение и событие в одной транзакции при помощи Transactional Outbox. Kafka доставляет события по модели at-least-once. Повторы сохраняют `eventId` и не меняют бизнес-состояние ещё раз.
 
-## Сводная таблица
+| Сервис | Контекст | Поддомен | Данные | Хранилище |
+|---|---|---|---|---|
+| Cinema Service | Cinema Network | Supporting | Cinema, Hall, Seat | PostgreSQL |
+| Movie Catalog Service | Movie Catalog | Supporting | Movie | PostgreSQL, S3, кэш Redis |
+| Schedule Service | Scheduling | Core | Session, Tariff | PostgreSQL, кэш Redis |
+| Seat Inventory Service | Booking | Core | SessionSeat | PostgreSQL, кэш Redis |
+| Ticketing Service | Booking | Core | Booking, Ticket, SagaState | PostgreSQL |
+| Payment Service | Payment | Generic | Payment, Refund, IdempotencyKey | PostgreSQL |
+| Notification Service | Notification | Generic | Notification, NotificationTemplate, NotificationPreference | PostgreSQL |
+| Operation History Service | Operation History | Supporting | OperationRecord | ClickHouse с холодным томом S3 |
+| Keycloak | Identity & Access | Generic | User, Role | БД Keycloak |
 
-В [указателе диаграмм уровня Component](diagrams/components.md) собраны схемы восьми микросервисов платформы.
+## Обоснование декомпозиции
 
-| # | Сервис | Контекст | Тип поддомена | Владеет данными | Хранилище |
-|---|---|---|---|---|---|
-| 1 | Cinema Service | Cinema Network | Supporting | Cinema, Hall, Seat | PostgreSQL |
-| 2 | Movie Catalog Service | Movie Catalog | Supporting | Movie | PostgreSQL + S3 |
-| 3 | Schedule Service | Scheduling | Core | Session, Tariff | PostgreSQL + Redis |
-| 4 | Seat Inventory Service | Booking | Core | SessionSeat | PostgreSQL + Redis |
-| 5 | Ticketing Service | Booking | Core | Booking, Ticket | PostgreSQL |
-| 6 | Payment Service | Payment | Supporting | Payment, Refund | PostgreSQL |
-| 7 | Notification Service | Notification | Supporting | Notification, Template, Preference | PostgreSQL |
-| 8 | Operation History Service | Operation History | Supporting | OperationRecord | ClickHouse + S3 |
-| 9 | Identity & Access (Keycloak, готовый компонент) | Identity & Access | Generic | User, Role | БД Keycloak |
+- Cinema хранит схему зала. Seat Inventory хранит доступность каждого места на сеансе. Schedule получает залы и фильмы через Kafka и может выкатывать изменения расписания отдельно от справочников.
+- Seat Inventory обслуживает чтение карты и конкурентное удержание мест. Ticketing ведёт покупки и возвраты. Раздельные сервисы позволяют масштабировать эти нагрузки по отдельности. Для покупки нужна сага с компенсациями.
+- Payment инкапсулирует работу с провайдером. Ticketing завершает покупку без ожидания уведомления и записи в историю.
 
----
+| Вариант | Что выигрываем | Цена |
+|---|---|---|
+| Отдельные Schedule, Seat Inventory и Ticketing | Независимые релизы и масштабирование | Сага для покупки и возврата |
+| Объединить Seat Inventory и Ticketing | Подтверждение мест и выпуск билетов в одной транзакции | Общий релиз и масштабирование для карты и покупок |
+| Объединить Schedule, Seat Inventory и Ticketing | Отмена сеанса и закрытие продаж в одной БД | Отказ затрагивает и расписание, и продажи |
+
+## Правила покупки и возврата
+
+1. Seat Inventory фиксирует схему мест при создании сеанса. PostgreSQL хранит состояние `(sessionId, seatId)`, Redis обслуживает чтение карты. Inventory удерживает весь набор мест одной транзакцией или отклоняет запрос.
+2. Один `bookingId` соответствует одному удержанию. Повтор `HoldSeats` не продлевает TTL. Inventory атомарно проверяет владельца удержания, состояние `HELD` и срок перед подтверждением. Повтор возвращает результат той же операции.
+3. Ticketing фиксирует цену и валюту каждого билета на срок удержания. Он сохраняет `SagaState` до внешних команд, удерживает места, создаёт платёж, после подтверждения оплаты фиксирует продажу мест и выпускает билеты. Запросы создания брони, отмены и возврата принимают `Idempotency-Key`. При таймауте Ticketing продолжает сохранённую сагу с тем же идентификатором операции.
+4. Если оплата прошла, а места подтвердить нельзя, Ticketing запускает возврат денег и оставляет билет невыпущенным. При сбое возврата сага сохраняет состояние для повторной попытки.
+5. Получив отмену сеанса, Ticketing блокирует новые брони, отменяет неоплаченные и возвращает деньги за оплаченные билеты и поздние оплаты. Пока событие в пути, покупка может завершиться. Перенос меняет дату и время. Зал и места сохраняются, билет даёт право на возврат.
+6. При возврате отдельного билета Ticketing одной транзакцией проверяет, что билет действителен и не использован, и переводит его в `REFUND_PENDING`. Пока провайдер обрабатывает возврат, билет закрыт для прохода, место занято. После подтверждения Ticketing ставит `REFUNDED` и вызывает `ReturnSeats` для этого места. При сбое повторяет команду с тем же `refundOperationId`.
+7. При входе Ticketing проверяет подпись QR и сеанс. Проверку статуса билета и отметку об использовании он проводит в одной транзакции на основном узле БД.
+
+## Оценка нагрузки
+
+Принимаем 10 000 RPS и среднее время ответа 200 мс. По закону Литтла это `10 000 × 0,2 = 2 000` запросов в обработке и очереди. Генератор не расшифровывает «10 млн», в расчётах эту величину не используем.
+
+- Для каждого сервиса считаем свой поток с учётом кэша и внутренних вызовов. Оценка реплик `ceil(RPS_service / (RPS_replica × u))`. Пропускную способность реплики измеряем нагрузочным тестом, коэффициент `0 < u < 1` задаёт запас.
+- Число активных удержаний оцениваем как частоту успешных удержаний, умноженную на их среднюю длительность. Долгие соединения SSE считаем отдельно.
+- При одной покупке на 100 запросов и трёх событиях на покупку получаем `300 событий/с`. При 1 кБ на запись это `25,92 ГБ/сутки` без сжатия, индексов и реплик. Возвраты и прочие операции добавляют свой поток.
+- За час простоя History накопится `1,08 млн событий`. При обработке 600 событий/с и притоке 300 событий/с сервис разберёт очередь за час. Retention Kafka должен покрывать простой и разбор очереди с запасом. Для Outbox считаем поток каждого источника.
+
+## Риски и эксплуатация
+
+- Потребители могут получить дубли и события от разных источников в разном порядке. Проекции сверяют версии состояния. `eventId` защищает от повторной обработки одного события.
+- Шардирование по `sessionId` держит места одного сеанса в одном шарде. Популярный сеанс концентрирует записи на этом шарде.
+- Сбой Inventory или Payment мешает завершить покупку. Афиша и расписание обслуживают свои запросы. Таймауты и circuit breaker ограничивают ожидание ответа.
+- Команды сервисов отвечают за бизнес-правила и совместимые изменения API, событий и миграций. Команда DevOps сопровождает инфраструктуру. Реплики приложений масштабируем через Kubernetes HPA по CPU или RPS.
 
 ## 1. Cinema Service
 
-```
-Service: Cinema Service
+Управляет кинотеатрами, залами и схемами мест. Публикует изменения залов и схем для Schedule и Seat Inventory через Kafka. Кэшируем публичные GET на Gateway или CDN.
 
-Responsibility:
-Справочник сети кинотеатров: кинотеатры, залы и схемы мест в залах (ряды, номера, категории мест, координаты на схеме). Открытие и закрытие кинотеатров и залов.
-
-Owned Data:
-Cinema
-Hall
-Seat
-
-API:
+```text
 GET  /cinemas?city=
 GET  /cinemas/{id}
 POST /cinemas (admin)
@@ -52,234 +70,97 @@ POST /cinemas/{id}/halls (admin)
 GET  /halls/{id}/layout
 PUT  /halls/{id}/layout (admin)
 POST /halls/{id}/close (admin)
-
-Dependencies:
-Identity & Access (проверка JWT на gateway)
-
-Communication:
-Внешнее: REST через API Gateway
-Внутреннее: Kafka (публикует изменения кинотеатров и залов)
-
-Scalability:
-Нагрузка в основном на чтение, записи редкие.
-2–3 реплики, ответы GET кэшируются на API Gateway или CDN.
 ```
 
 ## 2. Movie Catalog Service
 
-```
-Service: Movie Catalog Service
+Ведёт карточки фильмов и их статус в прокате. Публикует изменения для Schedule через Kafka. Кладёт постеры и трейлеры в S3 и отдаёт их через CDN. Redis обслуживает повторные чтения каталога.
 
-Responsibility:
-Карточки фильмов: название, описание, длительность, возрастной рейтинг, жанры, постеры, трейлеры. Публикация фильма в прокат и снятие с проката. Поиск по каталогу.
-
-Owned Data:
-Movie
-
-API:
+```text
 GET  /movies?query=&genre=&nowShowing=
 GET  /movies/{id}
 POST /movies (admin)
 PUT  /movies/{id} (admin)
 POST /movies/{id}/publish (admin)
 POST /movies/{id}/archive (admin)
-
-Dependencies:
-S3 (медиафайлы), CDN
-
-Communication:
-Внешнее: REST через API Gateway
-Внутреннее: Kafka (публикует изменения фильмов)
-
-Scalability:
-Одна из самых нагруженных точек по чтению (афиша), но данные почти статичны.
-Горизонтальное масштабирование, кэш Redis и CDN, медиафайлы отдаются напрямую из CDN.
 ```
 
 ## 3. Schedule Service
 
-```
-Service: Schedule Service
+Ведёт сеансы и тарифы по категориям мест. Получает залы и фильмы через Kafka. Проверяет статус зала и фильма по локальной проекции, а пересечения сеансов защищает ограничением в БД. Публикует сеансы, цены, переносы и отмены. Чтение обслуживает Redis-кэш, при необходимости добавляем реплики PostgreSQL.
 
-Responsibility:
-Расписание сеансов: какой фильм в каком зале и в какое время, тарифы по категориям мест. Проверяет, что сеансы в одном зале не пересекаются, фильм в прокате, а зал открыт. Перенос и отмена сеансов.
-
-Owned Data:
-Session
-Tariff
-
-API:
+```text
 GET  /sessions?cinemaId=&movieId=&date=
 GET  /sessions/{id}
 POST /sessions (admin)
-PUT  /sessions/{id} (admin, перенос)
+PUT  /sessions/{id} (admin, перенос времени)
 POST /sessions/{id}/cancel (admin)
-
-Dependencies:
-Cinema Service и Movie Catalog Service - только асинхронно, через события
-
-Communication:
-Внешнее: REST через API Gateway
-Внутреннее: Kafka (получает залы и фильмы, публикует изменения сеансов)
-
-Scalability:
-Нагрузка в основном на чтение (расписание на день и по кинотеатру).
-Горизонтальное масштабирование, Redis-кэш расписаний, реплики PostgreSQL для чтения.
 ```
 
 ## 4. Seat Inventory Service
 
-```
-Service: Seat Inventory Service
+Получает сеансы от Schedule и схемы залов от Cinema через Kafka. Отдаёт карту мест и её обновления по SSE. Принимает команды от Ticketing по gRPC, обновляет состояние в PostgreSQL и публикует изменения мест через Kafka. Масштабирование проверяем по RPS, числу SSE-соединений и нагрузке на популярные сеансы.
 
-Responsibility:
-Состояние каждого места на каждом сеансе. Строит карту мест сеанса при его создании, удерживает места на время оплаты, фиксирует продажу, освобождает места. Гарантирует, что одно место не продаётся дважды.
-
-Owned Data:
-SessionSeat
-
-API:
+```text
 GET  /sessions/{sessionId}/seats
 GET  /sessions/{sessionId}/seats/stream
 gRPC HoldSeats(sessionId, seatIds, bookingId, ttl)
 gRPC ConfirmSeats(bookingId)
 gRPC ReleaseSeats(bookingId)
-gRPC ReturnSeats(bookingId)
-
-Dependencies:
-Ticketing Service во время бронирования.
-
-Communication:
-Внешнее: REST через API Gateway (карта мест)
-Внутреннее: gRPC (команды от Ticketing), Kafka (получает сеансы и схемы залов)
-
-Scalability:
-Горизонтальное масштабирование по RPS.
+gRPC ReturnSeats(bookingId, seatIds, refundOperationId)
 ```
 
 ## 5. Ticketing Service
 
-```
-Service: Ticketing Service
+Ведёт брони, покупку, возврат и проверку билетов с QR. Вызывает Seat Inventory и Payment по gRPC. Хранит локальную проекцию сеансов и тарифов из событий Schedule. Получает результаты оплат и возвратов от Payment через Kafka. Публикует события броней и билетов. Реплики PostgreSQL обслуживают чтение без критичных к задержке проверок.
 
-Responsibility:
-Покупка билетов: создание бронирования, покупка билетов, выпуск электронных билетов с подписанным QR-кодом, возврат билетов, отмена бронирований при отмене сеанса, проверка билета на входе в зал.
-
-Owned Data:
-Booking
-Ticket
-SagaState, Outbox
-
-API:
+```text
 POST /bookings
 GET  /bookings/{id}
 POST /bookings/{id}/cancel
 GET  /users/me/tickets
-GET  /tickets/{id} (билет с QR)
+GET  /tickets/{id}
 POST /tickets/{id}/refund
-POST /tickets/validate (для контролёра)
-
-Dependencies:
-Seat Inventory Service (gRPC, синхронно)
-Payment Service (gRPC, синхронно, с ключом идемпотентности)
-
-Communication:
-Внешнее: REST через API Gateway
-Внутреннее: gRPC (вызывает Seat Inventory и Payment), Kafka (получает изменения сеансов от Schedule и результаты оплаты и возврата от Payment, публикует изменения броней и билетов)
-
-Scalability:
-Горизонтальное масштабирование по RPS.
-PostgreSQL: основной узел + реплики для чтения, партиционирование таблиц Booking/Ticket по неделям; старые партиции архивируются.
+POST /tickets/validate (контролёр)
 ```
 
 ## 6. Payment Service
 
-На [диаграмме компонентов Payment Service](diagrams/c4-component.png) показан Anti-Corruption Layer (ACL) на границе с платёжным провайдером. Этот адаптер переводит команды оплаты и возврата в формат провайдера, а его ответы и webhook — в статусы Payment и Refund. Ticketing получает результаты в терминах платформы.
+В модели ЛР для российского рынка используем ЮKassa, для подключённых зарубежных рынков используем Stripe. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
 
-```
-Service: Payment Service
+Envoy передаёт исходное тело и заголовки в Payment по двум маршрутам вебхуков, без пользовательского JWT. В ACL адаптер Stripe проверяет подпись по исходному телу, адаптер ЮKassa сверяет статус через API аккаунта из платежа. [ACL](diagrams/c4/c3-components/payment.png) переводит проверенный результат в `Payment` и `Refund`. Payment сопоставляет внешний ID со своим платежом, игнорирует повторы и устаревшие переходы, публикует принятую смену состояния в Kafka. Данные карт остаются у провайдеров. [Stripe webhooks](https://docs.stripe.com/webhooks) · [Уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
 
-Responsibility:
-Приём оплаты и возвраты через внешнего платёжного провайдера. Идемпотентность платежей, обработка webhook. Данные карт не хранятся.
+После таймаута Payment сверяет статус у выбранного провайдера. Повтор сохраняет аккаунт и ключ операции. Circuit breaker ограничивает вызовы к каждому провайдеру.
 
-Owned Data:
-Payment
-Refund
-IdempotencyKey, Outbox
-
-API:
+```text
 gRPC CreatePayment
 gRPC GetPayment
 gRPC CreateRefund
-POST /webhooks/psp (внешний webhooks от провайдера)
-
-Dependencies:
-Внешний платёжный провайдер (HTTPS API + webhook)
-
-Communication:
-Внешнее: REST (webhook от провайдера, вызовы API провайдера)
-Внутреннее: gRPC (вызовы от Ticketing), Kafka (публикует результаты оплаты и возвратов)
-
-Scalability:
-Горизонтальное масштабирование, circuit breaker на вызовы провайдера.
+POST /webhooks/stripe
+POST /webhooks/yookassa
 ```
 
 ## 7. Notification Service
 
-```
-Service: Notification Service
+Отправляет билеты, напоминания, сообщения о переносе или отмене и подтверждения возврата по email, SMS и push. Через Kafka получает выпуски и возвраты билетов от Ticketing, переносы и отмены сеансов от Schedule, результаты денежных возвратов от Payment. Воркеры выбирают шаблон и канал по настройкам пользователя. Масштабируем их по отставанию от Kafka. После исчерпания повторов сообщение попадает в DLQ.
 
-Responsibility:
-Отправка уведомлений по email, SMS и push: электронные билеты, напоминания о сеансе, отмена и перенос сеанса, чеки о возврате. Шаблоны, предпочтения пользователя по каналам, повторные попытки, DLQ.
+- email по рынку кинотеатра · Unisender Go для РФ, у него серверы в России. SendGrid для подключённых зарубежных кинотеатров с отдельным аккаунтом и доменом отправителя [Unisender Go](https://www.unisender.com/ru/features/email/unisender-go-email-smtp-api/) · [домены SendGrid](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/how-to-set-up-domain-authentication)
+- SMS по стране номера · SMS Aero для российских номеров с регистрацией имени у местных операторов. Twilio для поддерживаемых зарубежных направлений. Для РФ у Twilio недоступно буквенное имя отправителя [SMS Aero](https://smsaero.ru/support/1/13/) · [география Twilio](https://www.twilio.com/docs/messaging/guides/sending-international-sms-guide) · [ограничения Twilio для РФ](https://www.twilio.com/en-us/guidelines/ru/sms)
+- push · [FCM](https://firebase.google.com/docs/cloud-messaging/android/get-started) для Android, [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns) для iOS
 
-Owned Data:
-Notification
-NotificationTemplate
-NotificationPreference
-
-API:
+```text
 GET /users/me/notifications
 GET /users/me/notification-preferences
 PUT /users/me/notification-preferences
 PUT /templates/{id} (admin)
-
-Dependencies:
-Ticketing Service, Schedule Service и Payment Service (события через Kafka)
-Внешние провайдеры email, SMS и push
-
-Communication:
-Внешнее: REST через API Gateway (настройки уведомлений)
-Внутреннее: Kafka (Ticketing сообщает о выпуске и возврате билетов, Schedule — о переносе и отмене сеансов, Payment — о результате возврата денег)
-
-Scalability:
-Асинхронные воркеры, масштабирование по отставанию потребителя Kafka.
-Отказ сервиса не влияет на продажи: события дождутся в Kafka.
 ```
 
 ## 8. Operation History Service
 
-```
-Service: Operation History Service
+Читает из Kafka операции Ticketing и Payment. Пишет их в ClickHouse, отдаёт историю, аудит и отчёты. Параллелизм потребителей ограничен числом партиций Kafka. ClickHouse переносит подходящие части в S3 по TTL. History читает оба тома через ту же таблицу. [ADR-001](adr/ADR-001-operation-history.md#охлаждение-истории)
 
-Responsibility:
-Хранит историю операций отдельно от транзакционных данных: покупки, оплаты, возвраты. Отдаёт историю операций пользователю и журнал аудита администраторам. Записи только добавляются.
-
-Owned Data:
-OperationRecord
-
-API:
+```text
 GET /users/me/history?from=&to=
 GET /admin/audit?aggregateType=&aggregateId=&from=&to=
 GET /admin/reports/sales?cinemaId=&from=&to=
-
-Dependencies:
-Kafka
-
-Communication:
-Внешнее: REST через API Gateway (история и аудит)
-Внутреннее: Kafka (получает события о покупках, оплатах и возвратах от Ticketing и Payment)
-
-Scalability:
-Число потребителей = числу партиций топиков. ClickHouse-кластер
-с шардированием и секционированием по месяцу; данные старше 3 лет переносятся в S3 (охлаждение данных).
 ```
