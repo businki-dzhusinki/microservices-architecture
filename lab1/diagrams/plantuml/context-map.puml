@@ -29,10 +29,9 @@ rectangle "**Booking**\n----\nSeat Inventory Service\nTicketing Service" as book
 rectangle "**Payment**\n----\nPayment Service" as payment <<Generic>>
 rectangle "**Notification**\n----\nNotification Service" as notification <<Generic>>
 rectangle "**Operation History**\n----\nOperation History Service" as history <<Supporting>>
-rectangle "**Stripe**" as stripe <<External>>
-rectangle "**Adyen**" as adyen <<External>>
-rectangle "**ЮKassa**" as yookassa <<External>>
-rectangle "**Email / SMS / Push**" as channels <<External>>
+rectangle "**Stripe**\nзарубежные рынки" as stripe <<External>>
+rectangle "**ЮKassa**\nроссийский рынок" as yookassa <<External>>
+rectangle "**Провайдеры уведомлений**\n----\nРФ · Unisender Go, SMS Aero\nзарубежные рынки · SendGrid, Twilio\npush · FCM, APNs" as channels <<External>>
 
 catalog --> schedule : изменения фильмов
 cinema --> schedule : изменения залов
@@ -43,8 +42,6 @@ booking --> payment : запрос оплаты, статуса или возв�
 payment --> booking : результаты оплат и возвратов
 payment --> stripe : оплата и возврат через ACL
 stripe --> payment : результаты оплат и возвратов
-payment --> adyen : оплата и возврат через ACL
-adyen --> payment : результаты оплат и возвратов
 payment --> yookassa : оплата и возврат через ACL
 yookassa --> payment : результаты оплат и возвратов
 booking --> notification : выпуск и возврат билетов

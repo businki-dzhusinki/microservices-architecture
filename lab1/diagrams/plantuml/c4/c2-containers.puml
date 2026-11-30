@@ -8,11 +8,10 @@ Person(manager, "Менеджер кинотеатра")
 Person(controller, "Контролёр зала")
 
 together {
-  System_Ext(stripe, "Stripe")
-  System_Ext(adyen, "Adyen")
-  System_Ext(yookassa, "ЮKassa")
+  System_Ext(stripe, "Stripe", "подключённые зарубежные рынки")
+  System_Ext(yookassa, "ЮKassa", "российский рынок")
 }
-System_Ext(channels, "Email / SMS / Push")
+System_Ext(channels, "Провайдеры уведомлений", "<b>РФ</b>\nemail · Unisender Go\nSMS · SMS Aero\n\n<b>зарубежные рынки</b>\nemail · SendGrid\nSMS · Twilio\n\n<b>push</b>\nAndroid · FCM / iOS · APNs")
 
 System_Boundary(platform, "Платформа сети кинотеатров") {
   Container(app, "Web / Mobile", "React, iOS, Android")
@@ -64,11 +63,9 @@ Rel(ticketSvc, seatSvc, "Удерживает, подтверждает и во�
 Rel(ticketSvc, paymentSvc, "Запрашивает оплату, статус и возврат", "gRPC")
 Rel(paymentSvc, stripe, "Платежи, статусы и возвраты", "HTTPS API")
 Rel(stripe, gateway, "Сообщает результат операции", "POST /webhooks/stripe")
-Rel(paymentSvc, adyen, "Платежи, статусы и возвраты", "HTTPS API")
-Rel(adyen, gateway, "Сообщает результат операции", "POST /webhooks/adyen")
 Rel(paymentSvc, yookassa, "Платежи, статусы и возвраты", "HTTPS API")
 Rel(yookassa, gateway, "Сообщает результат операции", "POST /webhooks/yookassa")
-Rel(notifySvc, channels, "Отправляет уведомления", "SMTP / HTTPS")
+Rel(notifySvc, channels, "Отправляет email, SMS и push", "HTTPS")
 
 Rel(cinemaSvc, cinemaDb, "Читает и меняет залы")
 Rel(catalogSvc, catalogDb, "Читает и меняет фильмы")

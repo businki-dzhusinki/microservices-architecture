@@ -5,16 +5,15 @@ title C3. Компоненты Payment Service
 
 Container(ticketSvc, "Ticketing Service", "Java")
 Container(gateway, "API Gateway", "Envoy")
-System_Ext(stripe, "Stripe")
-System_Ext(adyen, "Adyen")
-System_Ext(yookassa, "ЮKassa")
+System_Ext(stripe, "Stripe", "подключённые зарубежные рынки")
+System_Ext(yookassa, "ЮKassa", "российский рынок")
 ContainerDb(paymentDb, "Payment DB", "PostgreSQL")
 ContainerQueue(kafka, "Брокер событий", "Kafka")
 
 Container_Boundary(paymentSvc, "Payment Service") {
   Component(api, "Платёжный API", "gRPC", "CreatePayment, GetPayment, CreateRefund")
-  Component(payments, "Платежи и возвраты", "Java", "Фиксирует провайдера и аккаунт оплаты, ведёт Payment и Refund")
-  Component(acl, "Адаптеры Stripe, Adyen и ЮKassa", "Java · Anti-Corruption Layer", "Проверяют уведомления по правилам провайдера и переводят команды и результаты")
+  Component(payments, "Платежи и возвраты", "Java", "Выбирает провайдера по рынку кинотеатра и фиксирует аккаунт в платеже")
+  Component(acl, "Адаптеры Stripe и ЮKassa", "Java · Anti-Corruption Layer", "Проверяют уведомления по правилам провайдера и переводят команды и результаты")
   Component(relay, "Публикатор Outbox", "Java", "Отправляет события в Kafka")
 }
 
@@ -23,8 +22,6 @@ Rel(api, payments, "Передаёт команды и запросы")
 Rel(payments, acl, "Передаёт команду, ключ операции и выбранного провайдера")
 Rel(acl, stripe, "Платежи, статусы и возвраты", "HTTPS API")
 Rel(stripe, gateway, "Сообщает результат операции", "POST /webhooks/stripe")
-Rel(acl, adyen, "Платежи, статусы и возвраты", "HTTPS API")
-Rel(adyen, gateway, "Сообщает результат операции", "POST /webhooks/adyen")
 Rel(acl, yookassa, "Платежи, статусы и возвраты", "HTTPS API")
 Rel(yookassa, gateway, "Сообщает результат операции", "POST /webhooks/yookassa")
 Rel(gateway, acl, "Передаёт исходное тело и заголовки", "POST /webhooks/{provider}")

@@ -126,9 +126,9 @@ POST /tickets/validate (контролёр)
 
 ## 6. Payment Service
 
-В модели ЛР российские кинотеатры используют ЮKassa, кинотеатры на других поддерживаемых рынках выбирают Stripe или Adyen по договору эквайринга. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Adyen](https://docs.adyen.com/online-payments/) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
+В модели ЛР для российского рынка используем ЮKassa, для подключённых зарубежных рынков используем Stripe. Payment берёт провайдера и аккаунт из настроек кинотеатра и сохраняет их в платеже до вызова провайдера. Статус и возврат идут через тот же аккаунт и по внешнему ID платежа. Для покупки нескольких билетов доступны способы оплаты с частичным возвратом. [Stripe](https://stripe.com/global) · [Способы оплаты ЮKassa](https://yookassa.ru/developers/payment-acceptance/getting-started/payment-methods)
 
-Envoy передаёт исходное тело и заголовки в Payment по трём маршрутам вебхуков, без пользовательского JWT. В ACL адаптер Stripe проверяет подпись по исходному телу, адаптер Adyen проверяет HMAC, адаптер ЮKassa сверяет статус через API аккаунта из платежа. [ACL](diagrams/c4/c3-components/payment.png) переводит проверенный результат в `Payment` и `Refund`. Payment сопоставляет внешний ID со своим платежом, игнорирует повторы и устаревшие переходы, публикует принятую смену состояния в Kafka. Данные карт остаются у провайдеров. [Stripe webhooks](https://docs.stripe.com/webhooks) · [Adyen HMAC](https://docs.adyen.com/development-resources/webhooks/secure-webhooks/verify-hmac-signatures/) · [Уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
+Envoy передаёт исходное тело и заголовки в Payment по двум маршрутам вебхуков, без пользовательского JWT. В ACL адаптер Stripe проверяет подпись по исходному телу, адаптер ЮKassa сверяет статус через API аккаунта из платежа. [ACL](diagrams/c4/c3-components/payment.png) переводит проверенный результат в `Payment` и `Refund`. Payment сопоставляет внешний ID со своим платежом, игнорирует повторы и устаревшие переходы, публикует принятую смену состояния в Kafka. Данные карт остаются у провайдеров. [Stripe webhooks](https://docs.stripe.com/webhooks) · [Уведомления ЮKassa](https://yookassa.ru/developers/using-api/webhooks)
 
 После таймаута Payment сверяет статус у выбранного провайдера. Повтор сохраняет аккаунт и ключ операции. Circuit breaker ограничивает вызовы к каждому провайдеру.
 
@@ -137,7 +137,6 @@ gRPC CreatePayment
 gRPC GetPayment
 gRPC CreateRefund
 POST /webhooks/stripe
-POST /webhooks/adyen
 POST /webhooks/yookassa
 ```
 
@@ -145,8 +144,8 @@ POST /webhooks/yookassa
 
 Отправляет билеты, напоминания, сообщения о переносе или отмене и подтверждения возврата по email, SMS и push. Через Kafka получает выпуски и возвраты билетов от Ticketing, переносы и отмены сеансов от Schedule, результаты денежных возвратов от Payment. Воркеры выбирают шаблон и канал по настройкам пользователя. Масштабируем их по отставанию от Kafka. После исчерпания повторов сообщение попадает в DLQ.
 
-- email · [Unisender Go](https://godocs.unisender.ru/web-api-ref) для РФ, [SendGrid](https://www.twilio.com/docs/sendgrid/api-reference/mail-send/mail-send) для других подключённых рынков
-- SMS · [SMS Aero](https://smsaero.ru/integration/documentation/api/) для РФ, [Twilio](https://www.twilio.com/docs/messaging/api/message-resource) для других подключённых рынков
+- email по рынку кинотеатра · Unisender Go для РФ, у него серверы в России. SendGrid для подключённых зарубежных кинотеатров с отдельным аккаунтом и доменом отправителя [Unisender Go](https://www.unisender.com/ru/features/email/unisender-go-email-smtp-api/) · [домены SendGrid](https://www.twilio.com/docs/sendgrid/ui/account-and-settings/how-to-set-up-domain-authentication)
+- SMS по стране номера · SMS Aero для российских номеров с регистрацией имени у местных операторов. Twilio для поддерживаемых зарубежных направлений. Для РФ у Twilio недоступно буквенное имя отправителя [SMS Aero](https://smsaero.ru/support/1/13/) · [география Twilio](https://www.twilio.com/docs/messaging/guides/sending-international-sms-guide) · [ограничения Twilio для РФ](https://www.twilio.com/en-us/guidelines/ru/sms)
 - push · [FCM](https://firebase.google.com/docs/cloud-messaging/android/get-started) для Android, [APNs](https://developer.apple.com/documentation/usernotifications/sending-notification-requests-to-apns) для iOS
 
 ```text

@@ -12,20 +12,17 @@ Person(controller, "Контролёр зала", "Проверяет билет
 System(platform, "Платформа сети кинотеатров", "Афиша, расписание, выбор мест, покупка билетов, уведомления, история операций")
 
 Boundary(payments, "Платёжные провайдеры") {
-  System_Ext(stripe, "Stripe")
-  System_Ext(adyen, "Adyen")
-  System_Ext(yookassa, "ЮKassa", "Карты и СБП в России")
+  System_Ext(stripe, "Stripe", "подключённые зарубежные рынки")
+  System_Ext(yookassa, "ЮKassa", "РФ · карты и СБП")
 }
 
-System_Ext(notifications, "Провайдеры уведомлений", "Email: SendGrid / Unisender Go\nSMS: Twilio / SMS Aero\nPush: FCM / APNs")
+System_Ext(notifications, "Провайдеры уведомлений", "<b>РФ</b>\nemail · Unisender Go\nSMS · SMS Aero\n\n<b>зарубежные рынки</b>\nemail · SendGrid\nSMS · Twilio\n\n<b>push</b>\nAndroid · FCM / iOS · APNs")
 
 Rel(viewer, platform, "Ищет сеансы, покупает билеты", "HTTPS")
 Rel(manager, platform, "Управляет кинотеатрами и расписанием", "HTTPS")
 Rel(controller, platform, "Сканирует QR-код билета", "HTTPS")
 Rel(platform, stripe, "Оплата и возвраты")
 Rel(stripe, platform, "Результаты операций")
-Rel(platform, adyen, "Оплата и возвраты")
-Rel(adyen, platform, "Результаты операций")
 Rel(platform, yookassa, "Оплата и возвраты")
 Rel(yookassa, platform, "Результаты операций")
 Rel_R(platform, notifications, "Отправляет билеты и уведомления")

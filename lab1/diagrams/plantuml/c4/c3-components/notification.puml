@@ -6,12 +6,22 @@ title C3. Компоненты Notification Service
 Container(gateway, "API Gateway", "Envoy")
 ContainerDb(notifyDb, "Notification DB", "PostgreSQL")
 ContainerQueue(kafka, "Kafka", "события")
-System_Ext(channels, "Email / SMS / Push")
+Boundary(ruProviders, "РФ") {
+  System_Ext(unisender, "Unisender Go", "email")
+  System_Ext(smsAero, "SMS Aero", "SMS")
+}
+
+Boundary(foreignProviders, "зарубежные направления") {
+  System_Ext(sendgrid, "SendGrid", "email")
+  System_Ext(twilio, "Twilio", "SMS")
+}
+
+System_Ext(push, "Push", "Android · FCM / iOS · APNs")
 
 Container_Boundary(notifySvc, "Notification Service") {
   Component(api, "API уведомлений", "Go", "История доставки, настройки каналов и шаблоны")
   Component(prepare, "Подготовка уведомлений", "Go", "Проверяет eventId, выбирает канал и шаблон")
-  Component(send, "Доставка", "Go", "Отправляет сообщения и повторяет неудачные попытки")
+  Component(send, "Доставка", "Go", "Выбирает email по рынку, SMS по стране номера, push по ОС. Повторяет доставку")
 }
 
 Rel(gateway, api, "Запросы REST")
@@ -19,6 +29,13 @@ Rel(api, notifyDb, "Читает уведомления и меняет наст
 Rel(kafka, prepare, "Передаёт события билетов, сеансов и возвратов")
 Rel(prepare, notifyDb, "Читает настройки и сохраняет уведомление")
 Rel(send, notifyDb, "Забирает готовые сообщения и обновляет статус")
-Rel(send, channels, "Доставляет email, SMS или push")
+Rel(send, unisender, "Email для кинотеатров в РФ", "HTTPS")
+Rel(send, smsAero, "SMS на российские номера", "HTTPS")
+Rel(send, sendgrid, "Email для зарубежных кинотеатров", "HTTPS")
+Rel(send, twilio, "SMS на поддерживаемые зарубежные номера", "HTTPS")
+Rel(send, push, "Отправляет push по платформе устройства", "HTTPS")
+
+Lay_D(unisender, smsAero)
+Lay_D(sendgrid, twilio)
 
 @enduml
