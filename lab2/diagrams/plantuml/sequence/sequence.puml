@@ -15,6 +15,11 @@ skinparam sequence {
     ArrowFontSize 15
     GroupBorderColor #718292
     GroupBackgroundColor #F5F6F7
+    ReferenceBackgroundColor #FFFFFF
+    ReferenceBorderColor #1253C2
+    ReferenceHeaderBackgroundColor #EDF4FF
+    ReferenceFontColor #1253C2
+    ReferenceFontSize 15
 }
 autonumber
 actor "Пассажир" as C
@@ -24,71 +29,47 @@ participant Payment as P
 participant Ticket as T
 
 C -> B : POST /bookings (K)
-B -> B : бронь B7 + задание ReserveSeat
+B -> B : создать B7 и задание ReserveSeat
 B --> C : 202 Accepted · B7
 
-== Временный резерв ==
 B -> S : ReserveSeat(B7, R7, рейс, 12A)
-S --> B : HELD(R7, expiresAt)
-
-== Оплата и закрепление места ==
-B -> P : CapturePayment(P7, B7, сумма, валюта, expiresAt)
-P --> B : CAPTURED(P7)
-B -> S : ConfirmSeat(R7, B7)
-S --> B : CONFIRMED(R7)
-
-== Выпуск ==
-B -> T : IssueTicket(T7, B7, R7, P7)
-T --> B : ISSUED(T7, номер)
-B -> B : ConfirmBooking(B7)
-C -> B : GET /bookings/B7
-B --> C : CONFIRMED · номер билета
-@enduml
-
-@startuml sequence-refund
-skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam defaultFontSize 16
-skinparam defaultFontColor #112E53
-skinparam ArrowColor #34537B
-skinparam ArrowFontColor #112E53
-skinparam backgroundColor white
-skinparam dpi 150
-hide footbox
-skinparam sequence {
-    ParticipantBackgroundColor #FFFFFF
-    ParticipantBorderColor #7C8D9B
-    LifeLineBorderColor #A2B3C1
-    ArrowFontSize 15
-    GroupBorderColor #718292
-    GroupBackgroundColor #F5F6F7
-}
-autonumber
-participant Booking as B
-participant Ticket as T
-participant Payment as P
-participant Seat as S
-
-== P7 списан, R7 закреплён ==
-B -> T : IssueTicket(T7, B7, R7, P7)
-T --> B : REJECTED(T7)
-B -> B : REFUNDING + задание RefundPayment
-
-== Возврат оплаты ==
-B -> P : RefundPayment(F7, P7)
-alt возврат завершён
-  P --> B : REFUNDED(F7)
-else возврат в обработке
-  P --> B : PENDING(F7)
-  B -> P : GetRefund(F7)
-  P --> B : REFUNDED(F7)
+S --> B : HELD(R7, expiresAt) или TAKEN
+break место занято · TAKEN
+  B -> B : CancelBooking(B7)
 end
 
-== Освобождение и отмена ==
-B -> B : RELEASING + задание ReleaseSeat
-B -> S : ReleaseSeat(R7, B7)
-S --> B : RELEASED(R7)
-B -> B : CancelBooking(B7)
+B -> P : CapturePayment(P7, B7, сумма, валюта, expiresAt)
+alt ответ получен
+  P --> B : CAPTURED, NO_CHARGE или PENDING
+else ответ потерян
+  P -[#924017]x B : результат P7
+end
+opt таймаут или PENDING
+  ref over B, P : Сверка оплаты (P7)
+end
+break списание исключено · NO_CHARGE
+  B -> S : ReleaseSeat(R7, B7)
+  S --> B : RELEASED
+  B -> B : CancelBooking(B7)
+end
+
+B -> S : [CAPTURED] ConfirmSeat(R7, B7)
+S --> B : CONFIRMED или EXPIRED
+break резерв истёк · EXPIRED
+  ref over B, P : Компенсация (B7)
+end
+
+B -> T : [CONFIRMED] IssueTicket(T7, B7, R7, P7)
+loop таймаут или PENDING от Ticket
+  B -> T : GetIssue(T7)
+end
+alt билет выпущен
+  T --> B : ISSUED(T7, номер)
+  B -> B : ConfirmBooking(B7)
+else окончательный отказ
+  T --> B : REJECTED(T7)
+  ref over B, P : Компенсация (B7)
+end
 @enduml
 
 @startuml sequence-timeout
@@ -108,32 +89,115 @@ skinparam sequence {
     ArrowFontSize 15
     GroupBorderColor #718292
     GroupBackgroundColor #F5F6F7
+    ReferenceBackgroundColor #FFFFFF
+    ReferenceBorderColor #1253C2
+    ReferenceHeaderBackgroundColor #EDF4FF
+    ReferenceFontColor #1253C2
+    ReferenceFontSize 15
 }
 autonumber
+title Сверка оплаты (P7)
+participant Booking as B
+participant Payment as P
+participant "ЮKassa" as X
+
+B -> B : PAYING · запланировать GetPayment
+loop пока итог P7 неизвестен и есть попытки сверки
+  B -> P : GetPayment(P7)
+  alt Payment уже знает итог
+    P --> B : CAPTURED или NO_CHARGE
+  else Payment ждёт подтверждения
+    P --> B : PENDING
+    opt внешний ID известен
+      P -> X : запросить статус платежа
+      X --> P : статус операции
+      P -> P : обновить P7
+    end
+    B -> B : отложить следующую проверку
+  else попытки P7 нет
+    P --> B : NOT_FOUND
+    B -> P : CapturePayment с теми же P7 и expiresAt
+    P -> P : проверить срок до первого списания
+    P --> B : CAPTURED, NO_CHARGE или PENDING
+  else нет ответа на GetPayment
+    B -> B : повторить проверку позже
+  end
+end
+
+alt CAPTURED
+  B -> B : запланировать ConfirmSeat(R7, B7)
+else NO_CHARGE
+  B -> B : запланировать ReleaseSeat(R7, B7)
+else итог неизвестен, попытки исчерпаны
+  B -> B : остаться в PAYING до ручной сверки
+end
+@enduml
+
+@startuml sequence-refund
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
+skinparam backgroundColor white
+skinparam dpi 150
+hide footbox
+skinparam sequence {
+    ParticipantBackgroundColor #FFFFFF
+    ParticipantBorderColor #7C8D9B
+    LifeLineBorderColor #A2B3C1
+    ArrowFontSize 15
+    GroupBorderColor #718292
+    GroupBackgroundColor #F5F6F7
+    ReferenceBackgroundColor #FFFFFF
+    ReferenceBorderColor #1253C2
+    ReferenceHeaderBackgroundColor #EDF4FF
+    ReferenceFontColor #1253C2
+    ReferenceFontSize 15
+}
+autonumber
+title Компенсация (B7)
 participant Booking as B
 participant Payment as P
 participant "ЮKassa" as X
 participant Seat as S
 
-B -> P : CapturePayment(P7, B7, …)
-P -> P : сохранить P7 и ключ провайдера
-P -> X : списать с ключом провайдера
-X --> P : успех, внешний ID
-P -> P : сохранить CAPTURED
-P -[#924017]x B : ответ потерян
-
-== Сверка ==
-B -> B : сохранить задание GetPayment
-B -> P : GetPayment(P7)
-P --> B : CAPTURED(P7)
-
-== Проверка у владельца места ==
-B -> S : ConfirmSeat(R7, B7)
-alt резерв закреплён
-  S --> B : CONFIRMED(R7)
-  B -> B : запланировать IssueTicket
-else резерв истёк
-  S --> B : EXPIRED(R7)
-  B -> B : запланировать RefundPayment
+B -> B : REFUNDING · записать задание F7
+B -> P : RefundPayment(F7, P7)
+P -> P : сохранить F7 и ключ возврата
+P -> X : вернуть полную сумму
+alt провайдер подтвердил возврат
+  X --> P : возврат выполнен
+  P --> B : REFUNDED(F7)
+else возврат в обработке или ответ потерян
+  P --> B : PENDING(F7)
+  opt известен внешний ID возврата
+    P -> X : запросить статус возврата
+    X --> P : статус возврата
+    P -> P : обновить F7
+  end
+else провайдер отклонил возврат
+  X --> P : отказ
+  P --> B : возврат отклонён
+  P -> P : ручная проверка причины отказа
+  opt провайдер подтвердил окончательный отказ
+    P -> X : повторить возврат после устранения причины
+    X --> P : статус новой попытки
+    P -> P : обновить F7
+  end
 end
+
+loop нет REFUNDED и остались попытки сверки
+  B -> P : GetRefund(F7)
+  P --> B : REFUNDED, PENDING или отказ
+end
+break возврат не подтверждён
+  B -> B : сохранить REFUNDING и передать на разбор
+end
+
+B -> B : [REFUNDED] перейти в RELEASING
+B -> S : ReleaseSeat(R7, B7)
+S --> B : RELEASED(R7)
+B -> B : CancelBooking(B7)
 @enduml
