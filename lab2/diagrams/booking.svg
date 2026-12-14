@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 288" width="1140" height="288" role="img" aria-labelledby="title desc" lang="ru">
+  <title id="title">Покупка билета и компенсации после списания</title>
+  <desc id="desc">Верхняя линия показывает покупку от брони до подтверждения. Истёкший резерв или окончательный отказ в выпуске ведут к возврату оплаты, освобождению резерва и отмене брони.</desc>
+  <defs>
+    <style>
+      text {font: 22px Arial, Helvetica, sans-serif; text-anchor:middle;fill:#17191c}
+      .owner {font: 17px Menlo, Consolas, monospace;fill:#59626a}
+      .reason {font: 18px Arial, Helvetica, sans-serif;fill:#883e21;text-anchor:start}
+      .route {fill:none;stroke:#17191c;stroke-width:2}
+      .reverse {fill:none;stroke:#994721;stroke-width:2}
+      .point {fill:white;stroke:#17191c;stroke-width:2.6}
+      .return {fill:white;stroke:#994721;stroke-width:2.6}
+    </style>
+    <marker id="a" orient="auto" refX="9" refY="5" markerWidth="10" markerHeight="10" viewBox="0 0 10 10"><path d="M2 1L9 5 2 9" fill="none" stroke="#17191c" stroke-width="1.15"/></marker>
+    <marker id="b" orient="auto" refX="9" refY="5" markerWidth="10" markerHeight="10" viewBox="0 0 10 10"><path d="M2 1L9 5 2 9" fill="none" stroke="#994721" stroke-width="1.15"/></marker>
+  </defs>
+  <rect width="1140" height="288" fill="white"/>
+  <g class="route" marker-end="url(#a)">
+    <path d="M83 89H236"/><path d="M251 89H438"/><path d="M453 89H640"/>
+    <path d="M655 89H840"/><path d="M855 89H1028"/>
+  </g>
+  <g class="reverse">
+    <path marker-end="url(#b)" d="M855 89V196H468"/>
+    <path d="M655 89V196"/>
+    <path marker-end="url(#b)" d="M453 196H266"/>
+    <path marker-end="url(#b)" d="M251 196H98"/>
+  </g>
+  <g class="point">
+    <circle cx="83" cy="89" r="6"/><circle cx="251" cy="89" r="6"/>
+    <circle cx="453" cy="89" r="6"/><circle cx="655" cy="89" r="6"/>
+    <circle cx="855" cy="89" r="6"/><circle cx="1043" cy="89" r="6" fill="#17191c"/>
+  </g>
+  <g class="return">
+    <circle cx="453" cy="196" r="6"/><circle cx="251" cy="196" r="6"/>
+    <circle cx="83" cy="196" r="6" fill="#994721"/>
+  </g>
+  <circle cx="655" cy="196" r="3.6" fill="#994721"/>
+  <g transform="translate(0,31)">
+    <text x="83" class="owner">Booking</text><text x="83" y="30">Бронь</text>
+    <text x="251" class="owner">Seat</text><text x="251" y="30">Резерв</text>
+    <text x="453" class="owner">Payment</text><text x="453" y="30">Списание</text>
+    <text x="655" class="owner">Seat</text><text x="655" y="30">Закрепление</text>
+    <text x="855" class="owner">Ticket</text><text x="855" y="30">Выпуск</text>
+    <text x="1043" class="owner">Booking</text><text x="1043" y="30">Подтверждение</text>
+  </g>
+  <text class="reason" x="672" y="151">Резерв истёк</text>
+  <text class="reason" x="872" y="151">В выпуске отказано</text>
+  <g transform="translate(0,235)">
+    <text x="83">Отмена</text><text x="83" y="29" class="owner">Booking</text>
+    <text x="251">Снятие резерва</text><text x="251" y="29" class="owner">Seat</text>
+    <text x="453">Возврат</text><text x="453" y="29" class="owner">Payment</text>
+  </g>
+</svg>

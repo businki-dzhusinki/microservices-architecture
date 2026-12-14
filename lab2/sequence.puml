@@ -1,0 +1,139 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #1B2026
+skinparam ArrowColor #354450
+skinparam ArrowFontColor #253746
+skinparam backgroundColor white
+skinparam dpi 150
+hide footbox
+skinparam sequence {
+    ParticipantBackgroundColor #F6F8F9
+    ParticipantBorderColor #7C8D9B
+    LifeLineBorderColor #A2B3C1
+    ArrowFontSize 15
+    GroupBorderColor #718292
+    GroupBackgroundColor #F5F6F7
+}
+autonumber
+actor "Пассажир" as C
+participant Booking as B
+participant Seat as S
+participant Payment as P
+participant Ticket as T
+
+C -> B : POST /bookings (K)
+B -> B : бронь B7 + задание ReserveSeat
+B --> C : 202 Accepted · B7
+
+== Временный резерв ==
+B -> S : ReserveSeat(B7, R7, рейс, 12A)
+S --> B : HELD(R7, expiresAt)
+
+== Оплата и закрепление места ==
+B -> P : CapturePayment(P7, B7, сумма, валюта, expiresAt)
+P --> B : CAPTURED(P7)
+B -> S : ConfirmSeat(R7, B7)
+S --> B : CONFIRMED(R7)
+
+== Выпуск ==
+B -> T : IssueTicket(T7, B7, R7, P7)
+T --> B : ISSUED(T7, номер)
+B -> B : ConfirmBooking(B7)
+C -> B : GET /bookings/B7
+B --> C : CONFIRMED · номер билета
+@enduml
+
+@startuml sequence-refund
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #1B2026
+skinparam ArrowColor #354450
+skinparam ArrowFontColor #253746
+skinparam backgroundColor white
+skinparam dpi 150
+hide footbox
+skinparam sequence {
+    ParticipantBackgroundColor #F6F8F9
+    ParticipantBorderColor #7C8D9B
+    LifeLineBorderColor #A2B3C1
+    ArrowFontSize 15
+    GroupBorderColor #718292
+    GroupBackgroundColor #F5F6F7
+}
+autonumber
+participant Booking as B
+participant Ticket as T
+participant Payment as P
+participant Seat as S
+
+== P7 списан, R7 закреплён ==
+B -> T : IssueTicket(T7, B7, R7, P7)
+T --> B : REJECTED(T7)
+B -> B : REFUNDING + задание RefundPayment
+
+== Возврат оплаты ==
+B -> P : RefundPayment(F7, P7)
+alt возврат завершён
+  P --> B : REFUNDED(F7)
+else возврат в обработке
+  P --> B : PENDING(F7)
+  B -> P : GetRefund(F7)
+  P --> B : REFUNDED(F7)
+end
+
+== Освобождение и отмена ==
+B -> B : RELEASING + задание ReleaseSeat
+B -> S : ReleaseSeat(R7, B7)
+S --> B : RELEASED(R7)
+B -> B : CancelBooking(B7)
+@enduml
+
+@startuml sequence-timeout
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #1B2026
+skinparam ArrowColor #354450
+skinparam ArrowFontColor #253746
+skinparam backgroundColor white
+skinparam dpi 150
+hide footbox
+skinparam sequence {
+    ParticipantBackgroundColor #F6F8F9
+    ParticipantBorderColor #7C8D9B
+    LifeLineBorderColor #A2B3C1
+    ArrowFontSize 15
+    GroupBorderColor #718292
+    GroupBackgroundColor #F5F6F7
+}
+autonumber
+participant Booking as B
+participant Payment as P
+participant "ЮKassa" as X
+participant Seat as S
+
+B -> P : CapturePayment(P7, B7, …)
+P -> P : сохранить P7 и ключ провайдера
+P -> X : списать с ключом провайдера
+X --> P : успех, внешний ID
+P -> P : сохранить CAPTURED
+P -[#B64732]x B : ответ потерян
+
+== Сверка ==
+B -> B : сохранить задание GetPayment
+B -> P : GetPayment(P7)
+P --> B : CAPTURED(P7)
+
+== Проверка у владельца места ==
+B -> S : ConfirmSeat(R7, B7)
+alt резерв закреплён
+  S --> B : CONFIRMED(R7)
+  B -> B : запланировать IssueTicket
+else резерв истёк
+  S --> B : EXPIRED(R7)
+  B -> B : запланировать RefundPayment
+end
+@enduml
