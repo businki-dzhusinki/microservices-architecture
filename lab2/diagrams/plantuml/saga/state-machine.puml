@@ -2,16 +2,16 @@
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
-skinparam defaultFontColor #1B2026
-skinparam ArrowColor #354450
-skinparam ArrowFontColor #253746
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 hide empty description
 skinparam nodesep 68
 skinparam ranksep 45
 skinparam state {
-    BackgroundColor #F6F8F9
+    BackgroundColor #FFFFFF
     BorderColor #7C8D9B
     FontSize 16
     AttributeFontSize 14
@@ -22,7 +22,7 @@ state CONFIRMING_SEAT
 state ISSUING
 state REFUNDING #FAEBE3
 state RELEASING #FAEBE3
-state CONFIRMED #E1F0EB
+state CONFIRMED #E8F0FF
 state CANCELLED #FAEBE3
 
 [*] --> RESERVING : CreateBooking

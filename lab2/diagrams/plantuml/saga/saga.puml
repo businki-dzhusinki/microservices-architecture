@@ -2,13 +2,13 @@
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
-skinparam defaultFontColor #1B2026
-skinparam ArrowColor #354450
-skinparam ArrowFontColor #253746
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 skinparam activity {
-    BackgroundColor #F6F8F9
+    BackgroundColor #FFFFFF
     BorderColor #7C8D9B
     DiamondBackgroundColor #FFFFFF
     DiamondBorderColor #7C8D9B
@@ -18,13 +18,13 @@ start
 :Booking · создать бронь;
 :Seat · временно занять место;
 if (Резерв получен?) then (да)
-  :Payment · списать оплату;
+  :Payment · списать деньги;
   if (Деньги списаны?) then (да)
     :Seat · закрепить резерв;
     if (Место закреплено?) then (да)
       :Ticket · выпустить билет;
       if (Билет выпущен?) then (да)
-        :Booking · подтвердить бронь; <<#E1F0EB>>
+        :Booking · подтвердить бронь; <<#E8F0FF>>
         stop
       else (нет)
       endif

@@ -1,34 +1,38 @@
 # ЛР2. Бронирование перелёта
 
-[Задание 447](task.md) · [ADR-001](ADR.md) · [Карта выбора и вопросы к защите](decision.md)
+[Задание 447](task.md) · [ADR-001. Оркестрация в Booking](ADR.md) · [Разбор выбора](decision.md)
 
-Booking ведёт покупку от создания брони до выдачи билета или завершения отмены. Если Payment не ответил, Booking выясняет результат списания. Если Ticket окончательно отказал после оплаты, Booking запускает возврат.
+Пассажир оплатил билет, но подтверждения нет. Если ответ потерялся, Booking запрашивает результат операции. Если Ticket отказал в выпуске, Booking запускает возврат.
 
-![Покупка и компенсация после списания](diagrams/booking.svg)
+![Покупка и компенсации после списания](diagrams/overview/booking.svg)
 
 ## Диаграммы
 
-| Схема | Что смотреть | PNG | PlantUML |
+| Схема | Что показывает | PNG | PlantUML |
 |---|---|---|---|
-| Saga | Какие действия нужно компенсировать в каждой точке отказа | [Открыть](diagrams/saga.png) | [Исходник](saga.puml) |
-| Sequence · покупка | Зачем после оплаты ещё раз обращаться в Seat | [Открыть](diagrams/sequence.png) | [Исходник](sequence.puml) |
-| Sequence · потеря ответа | Как увидеть списание и проверить, кому принадлежит место | [Открыть](diagrams/sequence-timeout.png) | [Исходник](sequence.puml) |
-| Sequence · отказ Ticket | Когда можно освободить место и отменить бронь | [Открыть](diagrams/sequence-refund.png) | [Исходник](sequence.puml) |
-| State Machine · Booking | Как результат команды меняет шаг Saga | [Открыть](diagrams/state-machine.png) | [Исходник](state-machine.puml) |
+| Saga | какие действия компенсировать при каждом отказе | [Открыть](diagrams/saga/saga.png) | [Исходник](diagrams/plantuml/saga/saga.puml) |
+| Sequence. Покупка | зачем закреплять место после оплаты | [Открыть](diagrams/sequence/sequence.png) | [Исходник](diagrams/plantuml/sequence/sequence.puml) |
+| Sequence. Потеря ответа | как проверить списание и успеть закрепить место | [Открыть](diagrams/sequence/sequence-timeout.png) | [Исходник](diagrams/plantuml/sequence/sequence.puml) |
+| Sequence. Отказ Ticket | когда можно снять резерв и отменить бронь | [Открыть](diagrams/sequence/sequence-refund.png) | [Исходник](diagrams/plantuml/sequence/sequence.puml) |
+| State Machine | какие ответы меняют состояние Booking | [Открыть](diagrams/saga/state-machine.png) | [Исходник](diagrams/plantuml/saga/state-machine.puml) |
 
-На схеме Saga каждая развилка предполагает известный результат. Таймаут оставляет процесс на текущем шаге. На схеме состояний внутри блока указаны команда и способ сверки, на стрелке указан результат. Состояния компенсации выделены оранжевым.
+На схеме Saga «нет» означает окончательный отказ. При таймауте Booking остаётся на текущем шаге. В автомате внутри состояния указана команда, на стрелке указан результат.
 
-## Разбор решения
+## Материалы к защите
 
-| Вопрос | Где разобран |
+| Документ | Что в нём |
 |---|---|
-| Почему координатор в Booking и зачем фоновые задания? | [Контекст, альтернативы и последствия](ADR.md) |
-| Кто отвечает за сверку с банком, повторы и дедлайны? | [Вопросы к защите](decision.md) |
-| Что входит в одну транзакцию и как исключить дубли? | [Владельцы данных и согласованность](consistency.md) |
-| Что произойдёт при сбое после списания, выпуска или возврата? | [Сценарии отказов и проверки](failure-scenarios.md) |
+| [Основания решения](decision.md) | исходные условия, шесть вопросов об оркестрации, выбор транспорта и [код переходов](decision.md#код-переходов) |
+| [ADR-001](ADR.md) | принятое решение, альтернативы и последствия |
+| [Согласованность](consistency.md) | владельцы данных, границы транзакций, защита от повторов и условия завершения |
+| [Отказы](failure-scenarios.md) | пять сценариев восстановления и проверки конкурентных запросов |
 
 ## Обновление PNG
 
 ```sh
-cd lab2 && plantuml -charset UTF-8 -tpng -o diagrams sequence.puml saga.puml state-machine.puml
+cd lab2/diagrams &&
+plantuml -charset UTF-8 -tpng -o "$PWD/sequence" plantuml/sequence/sequence.puml &&
+plantuml -charset UTF-8 -tpng -o "$PWD/saga" plantuml/saga/*.puml
 ```
+
+[Обзор покупки](diagrams/overview/booking.svg) и [срок резерва](diagrams/overview/reservation-deadline.svg) хранятся в SVG.

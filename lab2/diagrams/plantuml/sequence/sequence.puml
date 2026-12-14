@@ -2,14 +2,14 @@
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
-skinparam defaultFontColor #1B2026
-skinparam ArrowColor #354450
-skinparam ArrowFontColor #253746
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 hide footbox
 skinparam sequence {
-    ParticipantBackgroundColor #F6F8F9
+    ParticipantBackgroundColor #FFFFFF
     ParticipantBorderColor #7C8D9B
     LifeLineBorderColor #A2B3C1
     ArrowFontSize 15
@@ -49,14 +49,14 @@ B --> C : CONFIRMED · номер билета
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
-skinparam defaultFontColor #1B2026
-skinparam ArrowColor #354450
-skinparam ArrowFontColor #253746
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 hide footbox
 skinparam sequence {
-    ParticipantBackgroundColor #F6F8F9
+    ParticipantBackgroundColor #FFFFFF
     ParticipantBorderColor #7C8D9B
     LifeLineBorderColor #A2B3C1
     ArrowFontSize 15
@@ -95,14 +95,14 @@ B -> B : CancelBooking(B7)
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 16
-skinparam defaultFontColor #1B2026
-skinparam ArrowColor #354450
-skinparam ArrowFontColor #253746
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 hide footbox
 skinparam sequence {
-    ParticipantBackgroundColor #F6F8F9
+    ParticipantBackgroundColor #FFFFFF
     ParticipantBorderColor #7C8D9B
     LifeLineBorderColor #A2B3C1
     ArrowFontSize 15
@@ -120,7 +120,7 @@ P -> P : сохранить P7 и ключ провайдера
 P -> X : списать с ключом провайдера
 X --> P : успех, внешний ID
 P -> P : сохранить CAPTURED
-P -[#B64732]x B : ответ потерян
+P -[#924017]x B : ответ потерян
 
 == Сверка ==
 B -> B : сохранить задание GetPayment

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 352" width="1140" height="352" lang="ru" role="img" aria-labelledby="title desc">
+<title id="title">Покупка и отмена после списания</title>
+<desc id="desc">Синяя линия ведёт к подтверждению брони. Если резерв истёк или в выпуске окончательно отказано, обратный путь начинается с возврата денег.</desc>
+<style>text{font-family:"Helvetica Neue",Arial,sans-serif;font-synthesis:none}</style>
+<rect width="1140" height="352" fill="#FFFFFF"/>
+<path d="M91 114H1043" stroke="#1253C2" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M852 114 V209 Q852 239 822 239 H91" stroke="#924017" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<path d="M661 114 V209 Q661 239 631 239 H470" stroke="#924017" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(189 114) rotate(0)"><path d="M-7 -7 L0 0 -7 7" stroke="#1253C2" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(378.5 114) rotate(0)"><path d="M-7 -7 L0 0 -7 7" stroke="#1253C2" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(569.5 114) rotate(0)"><path d="M-7 -7 L0 0 -7 7" stroke="#1253C2" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(760.5 114) rotate(0)"><path d="M-7 -7 L0 0 -7 7" stroke="#1253C2" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(951.5 114) rotate(0)"><path d="M-7 -7 L0 0 -7 7" stroke="#1253C2" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(181 239) rotate(180)"><path d="M-7 -7 L0 0 -7 7" stroke="#924017" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(370.5 239) rotate(180)"><path d="M-7 -7 L0 0 -7 7" stroke="#924017" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(561.5 239) rotate(180)"><path d="M-7 -7 L0 0 -7 7" stroke="#924017" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<g transform="translate(752.5 239) rotate(180)"><path d="M-7 -7 L0 0 -7 7" stroke="#924017" stroke-width="3.1" fill="none" stroke-linecap="round" stroke-linejoin="round" /></g>
+<circle cx="91" cy="114" r="8.2" fill="#FFFFFF" stroke="#1253C2" stroke-width="3.5"/>
+<text x="91" y="48" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">Создать</text>
+<text x="91" y="76" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">бронь</text>
+<circle cx="279" cy="114" r="8.2" fill="#FFFFFF" stroke="#1253C2" stroke-width="3.5"/>
+<text x="279" y="48" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">Временно</text>
+<text x="279" y="76" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">занять место</text>
+<circle cx="470" cy="114" r="8.2" fill="#FFFFFF" stroke="#1253C2" stroke-width="3.5"/>
+<text x="470" y="48" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">Списать</text>
+<text x="470" y="76" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">деньги</text>
+<circle cx="661" cy="114" r="8.2" fill="#FFFFFF" stroke="#1253C2" stroke-width="3.5"/>
+<text x="661" y="48" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">Закрепить</text>
+<text x="661" y="76" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">место</text>
+<circle cx="852" cy="114" r="8.2" fill="#FFFFFF" stroke="#1253C2" stroke-width="3.5"/>
+<text x="852" y="48" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">Выпустить</text>
+<text x="852" y="76" font-size="23" font-weight="500" text-anchor="middle" fill="#112E53" letter-spacing="-0.3">билет</text>
+<circle cx="1043" cy="114" r="11" fill="#1253C2" stroke="#1253C2" stroke-width="3.5"/>
+<path d="M1037 114 l4 4 8 -9" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="1043" y="48" font-size="23" font-weight="700" text-anchor="middle" fill="#1253C2" letter-spacing="-0.3">Подтвердить</text>
+<text x="1043" y="76" font-size="23" font-weight="700" text-anchor="middle" fill="#1253C2" letter-spacing="-0.3">бронь</text>
+<text x="677" y="184" font-size="21" font-weight="500" text-anchor="start" fill="#924017" letter-spacing="-0.3">Резерв истёк</text>
+<text x="868" y="184" font-size="21" font-weight="500" text-anchor="start" fill="#924017" letter-spacing="-0.3">Отказ в выпуске</text>
+<circle cx="91" cy="239" r="10" fill="#924017" stroke="#924017" stroke-width="3.4"/>
+<path d="M86 239H96" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+<text x="91" y="288" font-size="23" font-weight="700" text-anchor="middle" fill="#924017" letter-spacing="-0.3">Отменить</text>
+<text x="91" y="316" font-size="23" font-weight="700" text-anchor="middle" fill="#924017" letter-spacing="-0.3">бронь</text>
+<circle cx="279" cy="239" r="8" fill="#FFFFFF" stroke="#924017" stroke-width="3.4"/>
+<text x="279" y="288" font-size="23" font-weight="500" text-anchor="middle" fill="#924017" letter-spacing="-0.3">Снять</text>
+<text x="279" y="316" font-size="23" font-weight="500" text-anchor="middle" fill="#924017" letter-spacing="-0.3">резерв</text>
+<circle cx="470" cy="239" r="8" fill="#FFFFFF" stroke="#924017" stroke-width="3.4"/>
+<text x="470" y="288" font-size="23" font-weight="500" text-anchor="middle" fill="#924017" letter-spacing="-0.3">Вернуть</text>
+<text x="470" y="316" font-size="23" font-weight="500" text-anchor="middle" fill="#924017" letter-spacing="-0.3">деньги</text>
+</svg>
