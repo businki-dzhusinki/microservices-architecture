@@ -1,0 +1,49 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
+skinparam backgroundColor white
+skinparam dpi 150
+skinparam roundCorner 12
+skinparam nodesep 24
+skinparam ranksep 32
+skinparam rectangle {
+    BackgroundColor #F1F6FC
+    BorderColor #7494B9
+}
+skinparam database {
+    BackgroundColor #F6F7FA
+    BorderColor #7C8D9B
+}
+
+title Такси · 60 000 RPS с резервом N+1
+rectangle "Пользователи" as users #FFFFFF
+rectangle "**Входной балансировщик**\nДва узла · только готовые Gateway" as lb
+rectangle "**Gateway × 12**\nЛимиты запросов · отдельный пул на сервис\nБалансировка по числу активных запросов · 240 мс" as gw #DCEBFF;line:1253C2
+rectangle "**Dispatch × 18**\nСоздание поездки" as dispatch
+rectangle "**Driver × 19**\nСтатусы водителей" as driver
+rectangle "**Payment × 10**\nОперации оплаты" as payment
+rectangle "**Route × 14**\nЛокальный кеш · два пула\nCircuit Breaker на провайдера" as route #E5F5EF;line:218065
+database "**БД Dispatch**\nУникальный ключ\nпоездки" as trips
+database "**БД Driver**\nРазделение\nпо driver_id" as drivers
+database "**БД Payment**\nУникальный ключ\nоперации" as payments
+rectangle "**Провайдер A**\nОсновной · 100 мс" as primary #FFF0E5;line:C85517
+rectangle "**Провайдер B**\nРезервный · 100 мс" as secondary #E5F5EF;line:218065
+
+users --> lb : 60 000 RPS
+lb --> gw
+gw --> dispatch : 45 000
+gw --> driver : 24 000
+gw --> payment : 4 800
+gw --> route : 9 000
+dispatch --> trips
+driver --> drivers
+payment --> payments
+route --> primary
+route -[#218065,dashed]-> secondary
+
+caption Числа на стрелках — RPS. Пунктир — резервный вызов. У каждой БД есть реплика.
+@enduml

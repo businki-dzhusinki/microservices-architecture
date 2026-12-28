@@ -1,0 +1,35 @@
+@startuml
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 16
+skinparam defaultFontColor #112E53
+skinparam ArrowColor #34537B
+skinparam ArrowFontColor #112E53
+skinparam backgroundColor white
+skinparam dpi 150
+skinparam roundCorner 12
+skinparam nodesep 28
+skinparam ranksep 35
+skinparam rectangle {
+    BackgroundColor #F1F6FC
+    BorderColor #7494B9
+}
+
+title Такси · текущий пик
+rectangle "Пользователи · 3 млн" as users #FFFFFF
+rectangle "**Gateway × 4**\n15 000 RPS" as gw #DCEBFF;line:1253C2
+rectangle "**Dispatch × 6**\n11 250 RPS" as dispatch
+rectangle "**Driver × 6**\n6 000 RPS" as driver
+rectangle "**Route × 3**\n2 250 RPS · 75% загрузки" as route #FFF0E5;line:C85517
+rectangle "**Payment × 4**\n1 200 RPS" as payment
+rectangle "**Внешний маршрутизатор**\nОтвет через 8 с при сбое" as external #FFF0E5;line:C85517
+
+users --> gw : 100%
+gw --> dispatch : 75%
+gw --> driver : 40%
+gw --> route : 15%
+gw --> payment : 8%
+route -[#C85517]-> external : расчёт пути
+
+caption Доли на стрелках рассчитаны от входного RPS. Все пять сервисов критичны.
+@enduml
