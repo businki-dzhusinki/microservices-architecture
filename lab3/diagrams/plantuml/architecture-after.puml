@@ -8,8 +8,8 @@ skinparam ArrowFontColor #112E53
 skinparam backgroundColor white
 skinparam dpi 150
 skinparam roundCorner 12
-skinparam nodesep 24
-skinparam ranksep 32
+skinparam nodesep 33
+skinparam ranksep 33
 skinparam rectangle {
     BackgroundColor #F1F6FC
     BorderColor #7494B9
@@ -19,22 +19,29 @@ skinparam database {
     BorderColor #7C8D9B
 }
 
-title Такси · 60 000 RPS с резервом N+1
+title Такси при 60 000 RPS с резервом N+1
 rectangle "Пользователи" as users #FFFFFF
-rectangle "**Входной балансировщик**\nДва узла · только готовые Gateway" as lb
-rectangle "**Gateway × 12**\nЛимиты запросов · отдельный пул на сервис\nБалансировка по числу активных запросов · 240 мс" as gw #DCEBFF;line:1253C2
-rectangle "**Dispatch × 18**\nСоздание поездки" as dispatch
-rectangle "**Driver × 19**\nСтатусы водителей" as driver
-rectangle "**Payment × 10**\nОперации оплаты" as payment
-rectangle "**Route × 14**\nЛокальный кеш · два пула\nCircuit Breaker на провайдера" as route #E5F5EF;line:218065
-database "**БД Dispatch**\nУникальный ключ\nпоездки" as trips
-database "**БД Driver**\nРазделение\nпо driver_id" as drivers
-database "**БД Payment**\nУникальный ключ\nоперации" as payments
-rectangle "**Провайдер A**\nОсновной · 100 мс" as primary #FFF0E5;line:C85517
-rectangle "**Провайдер B**\nРезервный · 100 мс" as secondary #E5F5EF;line:218065
+rectangle "**HAProxy + Keepalived**\nОсновной узел\nLoad Balancing" as h1 #E5F5EF;line:218065
+rectangle "**HAProxy + Keepalived**\nРезервный узел" as h2 #F6F7FA;line:7C8D9B
+h1 <-[#7C8D9B]right-> h2
 
-users --> lb : 60 000 RPS
-lb --> gw
+rectangle "**Gateway × 12**\nLoad Balancing, Rate Limiting\nBulkhead, Timeout" as gw #DCEBFF;line:1253C2
+rectangle "**Dispatch × 18**\nСоздание поездки\nRate Limiting" as dispatch
+rectangle "**Driver × 19**\nСтатусы водителей\nRate Limiting" as driver
+rectangle "**Payment × 10**\nОперации оплаты\nRate Limiting, Timeout\nCircuit Breaker, Retry" as payment
+rectangle "**Route × 14**\nПостроение маршрута\nRate Limiting, Bulkhead\nCircuit Breaker, Fallback\nTimeout" as route
+database "**PostgreSQL**\nDispatch (primary)" as trips
+database "**PostgreSQL**\nDriver (primary)" as drivers
+database "**PostgreSQL**\nPayment (primary)" as payments
+database "**PostgreSQL**\nDispatch (реплика)" as tripsCopy
+database "**PostgreSQL**\nDriver (реплика)" as driversCopy
+database "**PostgreSQL**\nPayment (реплика)" as paymentsCopy
+rectangle "**ЮKassa**\nПлатёжный\nпровайдер" as yoo #FFFFFF
+rectangle "**Яндекс Карты**\nВнешний\nмаршрутизатор" as primary #E5F5EF;line:218065
+rectangle "**2ГИС**\nВнешний\nмаршрутизатор" as secondary #FFF0E5;line:C85517
+
+users --> h1 : 60 000 RPS
+h1 --> gw
 gw --> dispatch : 45 000
 gw --> driver : 24 000
 gw --> payment : 4 800
@@ -42,8 +49,12 @@ gw --> route : 9 000
 dispatch --> trips
 driver --> drivers
 payment --> payments
-route --> primary
-route -[#218065,dashed]-> secondary
+payment --> yoo
+trips --> tripsCopy : синхронно
+drivers --> driversCopy : синхронно
+payments --> paymentsCopy : синхронно
+route -[#218065]-> primary : основной
+route -[#C85517,dashed]-> secondary : резервный
 
-caption Числа на стрелках — RPS. Пунктир — резервный вызов. У каждой БД есть реплика.
+caption Пунктиром показан резервный вызов 2ГИС
 @enduml

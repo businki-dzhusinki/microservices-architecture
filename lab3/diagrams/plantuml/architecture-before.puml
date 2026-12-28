@@ -15,21 +15,23 @@ skinparam rectangle {
     BorderColor #7494B9
 }
 
-title Такси · текущий пик
-rectangle "Пользователи · 3 млн" as users #FFFFFF
+title Такси на текущем пике
+rectangle "3 млн пользователей" as users #FFFFFF
 rectangle "**Gateway × 4**\n15 000 RPS" as gw #DCEBFF;line:1253C2
-rectangle "**Dispatch × 6**\n11 250 RPS" as dispatch
-rectangle "**Driver × 6**\n6 000 RPS" as driver
-rectangle "**Route × 3**\n2 250 RPS · 75% загрузки" as route #FFF0E5;line:C85517
-rectangle "**Payment × 4**\n1 200 RPS" as payment
-rectangle "**Внешний маршрутизатор**\nОтвет через 8 с при сбое" as external #FFF0E5;line:C85517
+rectangle "**Dispatch × 6**\nСоздание поездки\n11 250 RPS" as dispatch
+rectangle "**Driver × 6**\nСтатусы водителей\n6 000 RPS" as driver
+rectangle "**Payment × 4**\nОперации оплаты\n1 200 RPS" as payment
+rectangle "**Route × 3**\nПостроение маршрута\n2 250 RPS\nЗагрузка 75%" as route #FFF0E5;line:C85517
+rectangle "**ЮKassa**\nПлатёжный провайдер" as yoo #FFFFFF
+rectangle "**Яндекс Карты**\nВнешний маршрутизатор\nОтвет через 8 с при сбое" as external #E5F5EF;line:218065
 
 users --> gw : 100%
 gw --> dispatch : 75%
 gw --> driver : 40%
-gw --> route : 15%
 gw --> payment : 8%
-route -[#C85517]-> external : расчёт пути
+gw --> route : 15%
+payment --> yoo : оплата
+route --> external : расчёт пути
 
-caption Доли на стрелках рассчитаны от входного RPS. Все пять сервисов критичны.
+caption На стрелках указаны доли входного RPS
 @enduml
