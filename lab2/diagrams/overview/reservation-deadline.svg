@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="352" viewBox="0 0 1160 352" role="img" aria-labelledby="title desc" lang="ru">
+  <title id="title">Закрепление места до и после истечения резерва</title>
+  <desc id="desc">В обоих случаях деньги списаны в 12:14:58. В 12:14:59 место ещё можно закрепить и выпустить билет. При первой попытке в 12:15:01 резерв уже истёк и деньги нужно вернуть.</desc>
+  <style>
+    text {font-family:"Helvetica Neue",Arial,sans-serif;text-anchor:middle;font-size:22px;fill:#112E53}
+    .time {font-family:Menlo,Consolas,monospace;font-size:20px;fill:#425C7C}
+    .limit {font-weight:700;fill:#112E53}
+    .ok {fill:#1253C2}
+    .refund {fill:#924017}
+    .action {font-weight:700;font-size:23px}
+    .note {font-size:19px;fill:#425C7C}
+    path {fill:none;stroke-linejoin:round;stroke-linecap:round}
+  </style>
+  <rect width="1160" height="352" fill="white"/>
+  <text x="580" y="32" class="limit">Срок резерва</text>
+  <g transform="translate(0 64)">
+    <text x="120" class="time">12:14:58</text>
+    <text x="350" class="time">12:14:59</text>
+    <text x="580" class="time limit">12:15:00</text>
+    <text x="810" class="time">12:15:01</text>
+    <text x="1040" class="time">12:15:02</text>
+  </g>
+  <path d="M64 83H1096" stroke="#CBD6E3"/>
+  <path d="M120 79v8 M350 79v8 M810 79v8 M1040 79v8" stroke="#889DB6" stroke-width="1.5"/>
+  <path d="M580 79V333" stroke="#748FAE" stroke-width="1.8" stroke-dasharray="5 6"/>
+  <g transform="translate(0 169)">
+    <path d="M120 0H350" stroke="#112E53" stroke-width="3"/>
+    <path d="M350 0H1040m-9 -8 9 8 -9 8" stroke="#1253C2" stroke-width="3"/>
+    <circle cx="120" r="6" fill="#112E53"/>
+    <circle cx="350" r="7" fill="white" stroke="#1253C2" stroke-width="3.5"/>
+    <text x="120" y="-24">Деньги списаны</text>
+    <text x="350" y="-24" class="ok">Место закреплено</text>
+    <text x="350" y="35" class="note">за секунду до срока</text>
+    <text x="1040" y="-24" class="ok action">Выпустить билет</text>
+  </g>
+  <g transform="translate(0 286)">
+    <path d="M120 0H810" stroke="#112E53" stroke-width="3"/>
+    <path d="M810 0H1040m-9 -8 9 8 -9 8" stroke="#924017" stroke-width="3"/>
+    <circle cx="120" r="6" fill="#112E53"/>
+    <circle cx="810" r="7" fill="white" stroke="#924017" stroke-width="3.5"/>
+    <text x="120" y="-24">Деньги списаны</text>
+    <text x="810" y="-24" class="refund">Резерв уже истёк</text>
+    <text x="810" y="35" class="note">на секунду позже срока</text>
+    <text x="1040" y="-24" class="refund action">Вернуть деньги</text>
+  </g>
+</svg>
