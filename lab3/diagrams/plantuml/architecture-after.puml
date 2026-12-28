@@ -19,17 +19,17 @@ skinparam database {
     BorderColor #7C8D9B
 }
 
-title Такси при 60 000 RPS с резервом N+1
+title Такси при 60 000 RPS с резервом N+1\nПять сервисов на Go в Kubernetes · 73 пода
 rectangle "Пользователи" as users #FFFFFF
-rectangle "**HAProxy + Keepalived**\nОсновной узел\nLoad Balancing" as h1 #E5F5EF;line:218065
-rectangle "**HAProxy + Keepalived**\nРезервный узел" as h2 #F6F7FA;line:7C8D9B
+rectangle "**HAProxy + Keepalived**\nОсновной узел\nLoad Balancing, Retry\nActive / Passive Health Checks" as h1 #E5F5EF;line:218065
+rectangle "**HAProxy + Keepalived**\nРезервный узел\nLoad Balancing, Retry\nActive / Passive Health Checks" as h2 #F6F7FA;line:7C8D9B
 h1 <-[#7C8D9B]right-> h2
 
-rectangle "**Gateway × 12**\nLoad Balancing, Rate Limiting\nBulkhead, Timeout" as gw #DCEBFF;line:1253C2
-rectangle "**Dispatch × 18**\nСоздание поездки\nRate Limiting" as dispatch
-rectangle "**Driver × 19**\nСтатусы водителей\nRate Limiting" as driver
-rectangle "**Payment × 10**\nОперации оплаты\nRate Limiting, Timeout\nCircuit Breaker, Retry" as payment
-rectangle "**Route × 14**\nПостроение маршрута\nRate Limiting, Bulkhead\nCircuit Breaker, Fallback\nTimeout" as route
+rectangle "**Gateway × 12**\n2 vCPU · 1024 MiB\nLoad Balancing, Rate Limiting\nBulkhead, Timeout, Retry\nActive / Passive Health Checks" as gw #DCEBFF;line:1253C2
+rectangle "**Dispatch × 18**\n2 vCPU · 512 MiB\nСоздание поездки\nRate Limiting" as dispatch
+rectangle "**Driver × 19**\n1 vCPU · 512 MiB\nСтатусы водителей\nRate Limiting" as driver
+rectangle "**Payment × 10**\n1 vCPU · 512 MiB\nОперации оплаты\nRate Limiting, Timeout\nCircuit Breaker, Retry" as payment
+rectangle "**Route × 14**\n1 vCPU · 512 MiB\nПостроение маршрута\nRate Limiting, Bulkhead\nCircuit Breaker, Fallback\nTimeout" as route
 database "**PostgreSQL**\nDispatch (primary)" as trips
 database "**PostgreSQL**\nDriver (primary)" as drivers
 database "**PostgreSQL**\nPayment (primary)" as payments
@@ -56,5 +56,5 @@ payments --> paymentsCopy : синхронно
 route -[#218065]-> primary : основной
 route -[#C85517,dashed]-> secondary : резервный
 
-caption Пунктиром показан резервный вызов 2ГИС
+caption CPU и память указаны на один под. Пунктиром показан резервный вызов 2ГИС.
 @enduml
